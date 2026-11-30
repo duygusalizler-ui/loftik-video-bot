@@ -156,10 +156,11 @@
     28874226,
     35481318,
     36460556,
-    6715887
+    6715887,
+    8539659,
+    39401151
   ],
   "themes": [
-    "walks",
     "owner_love",
     "everyday_moments",
     "senior_dog",
@@ -178,7 +179,8 @@
     "paws",
     "puppy_to_senior",
     "walks",
-    "owner_love"
+    "owner_love",
+    "everyday_moments"
   ],
   "runs": [
     {
@@ -816,6 +818,14 @@
       "stock": [
         "https://www.pexels.com/video/man-and-dog-sitting-together-at-sunset-36460556/",
         "https://www.pexels.com/video/woman-petting-her-dog-6715887/"
+      ]
+    },
+    {
+      "at": "20261130_202207",
+      "theme": "everyday_moments",
+      "stock": [
+        "https://www.pexels.com/video/a-young-man-lying-down-on-a-bed-8539659/",
+        "https://www.pexels.com/video/golden-retriever-relaxing-on-sandy-beach-39401151/"
       ]
     }
   ]
