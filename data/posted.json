@@ -487,6 +487,14 @@
       "mod": "gonderi",
       "kare": 4,
       "bot": false
+    },
+    {
+      "url": "https://www.loftikayakkabi.com/urun/mn223-cst-alaska-erkek-bot-kahve",
+      "title": "MN223 - CST Alaska Erkek Bot KAHVE",
+      "posted_at": "2026-12-01T21:25:26.740976+00:00",
+      "mod": "gonderi",
+      "kare": 4,
+      "bot": true
     }
   ]
 }
