@@ -164,10 +164,11 @@
     5740693,
     17029747,
     31916188,
+    35481318,
+    25745358,
     35481318
   ],
   "themes": [
-    "paws",
     "puppy_to_senior",
     "walks",
     "owner_love",
@@ -186,7 +187,8 @@
     "everyday_moments",
     "senior_dog",
     "paws",
-    "puppy_to_senior"
+    "puppy_to_senior",
+    "walks"
   ],
   "runs": [
     {
@@ -855,6 +857,14 @@
       "theme": "puppy_to_senior",
       "stock": [
         "https://www.pexels.com/video/cozy-white-dog-resting-indoors-on-bed-31916188/",
+        "https://www.pexels.com/video/dog-walking-on-coastal-pathway-by-the-ocean-35481318/"
+      ]
+    },
+    {
+      "at": "20261204_223703",
+      "theme": "walks",
+      "stock": [
+        "https://www.pexels.com/video/the-sun-setting-over-a-field-with-a-tree-in-the-background-25745358/",
         "https://www.pexels.com/video/dog-walking-on-coastal-pathway-by-the-ocean-35481318/"
       ]
     }
