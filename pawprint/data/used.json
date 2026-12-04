@@ -162,10 +162,11 @@
     41127604,
     5740424,
     5740693,
-    17029747
+    17029747,
+    31916188,
+    35481318
   ],
   "themes": [
-    "senior_dog",
     "paws",
     "puppy_to_senior",
     "walks",
@@ -184,7 +185,8 @@
     "owner_love",
     "everyday_moments",
     "senior_dog",
-    "paws"
+    "paws",
+    "puppy_to_senior"
   ],
   "runs": [
     {
@@ -846,6 +848,14 @@
       "stock": [
         "https://www.pexels.com/video/man-playing-with-his-dog-5740693/",
         "https://www.pexels.com/video/a-dog-looking-up-at-the-ceiling-17029747/"
+      ]
+    },
+    {
+      "at": "20261204_084530",
+      "theme": "puppy_to_senior",
+      "stock": [
+        "https://www.pexels.com/video/cozy-white-dog-resting-indoors-on-bed-31916188/",
+        "https://www.pexels.com/video/dog-walking-on-coastal-pathway-by-the-ocean-35481318/"
       ]
     }
   ]
