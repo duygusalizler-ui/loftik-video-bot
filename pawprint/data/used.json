@@ -166,10 +166,11 @@
     31916188,
     35481318,
     25745358,
-    35481318
+    35481318,
+    7515867,
+    41198970
   ],
   "themes": [
-    "puppy_to_senior",
     "walks",
     "owner_love",
     "everyday_moments",
@@ -188,7 +189,8 @@
     "senior_dog",
     "paws",
     "puppy_to_senior",
-    "walks"
+    "walks",
+    "owner_love"
   ],
   "runs": [
     {
@@ -866,6 +868,14 @@
       "stock": [
         "https://www.pexels.com/video/the-sun-setting-over-a-field-with-a-tree-in-the-background-25745358/",
         "https://www.pexels.com/video/dog-walking-on-coastal-pathway-by-the-ocean-35481318/"
+      ]
+    },
+    {
+      "at": "20261205_162721",
+      "theme": "owner_love",
+      "stock": [
+        "https://www.pexels.com/video/a-woman-training-her-dog-in-the-park-7515867/",
+        "https://www.pexels.com/video/golden-retrievers-swimming-indoors-pool-fun-41198970/"
       ]
     }
   ]
