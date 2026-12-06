@@ -168,10 +168,11 @@
     25745358,
     35481318,
     7515867,
-    41198970
+    41198970,
+    7267520,
+    39995025
   ],
   "themes": [
-    "walks",
     "owner_love",
     "everyday_moments",
     "senior_dog",
@@ -190,7 +191,8 @@
     "paws",
     "puppy_to_senior",
     "walks",
-    "owner_love"
+    "owner_love",
+    "everyday_moments"
   ],
   "runs": [
     {
@@ -876,6 +878,14 @@
       "stock": [
         "https://www.pexels.com/video/a-woman-training-her-dog-in-the-park-7515867/",
         "https://www.pexels.com/video/golden-retrievers-swimming-indoors-pool-fun-41198970/"
+      ]
+    },
+    {
+      "at": "20261206_162813",
+      "theme": "everyday_moments",
+      "stock": [
+        "https://www.pexels.com/video/close-up-shot-of-a-dog-lying-in-bed-7267520/",
+        "https://www.pexels.com/video/adorable-golden-retriever-puppy-indoors-39995025/"
       ]
     }
   ]
