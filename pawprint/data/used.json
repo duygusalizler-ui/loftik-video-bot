@@ -170,10 +170,11 @@
     7515867,
     41198970,
     7267520,
-    39995025
+    39995025,
+    5867581,
+    34711133
   ],
   "themes": [
-    "owner_love",
     "everyday_moments",
     "senior_dog",
     "paws",
@@ -192,7 +193,8 @@
     "puppy_to_senior",
     "walks",
     "owner_love",
-    "everyday_moments"
+    "everyday_moments",
+    "senior_dog"
   ],
   "runs": [
     {
@@ -886,6 +888,14 @@
       "stock": [
         "https://www.pexels.com/video/close-up-shot-of-a-dog-lying-in-bed-7267520/",
         "https://www.pexels.com/video/adorable-golden-retriever-puppy-indoors-39995025/"
+      ]
+    },
+    {
+      "at": "20261207_205436",
+      "theme": "senior_dog",
+      "stock": [
+        "https://www.pexels.com/video/mom-covering-her-daugther-with-a-blanket-5867581/",
+        "https://www.pexels.com/video/sunlit-teddy-bear-on-a-cozy-sofa-34711133/"
       ]
     }
   ]
