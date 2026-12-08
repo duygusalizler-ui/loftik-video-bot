@@ -44,7 +44,7 @@ CONTENT_MODE = "video" ise (eski akış):
 import sys
 import tempfile
 
-from . import ad_pipeline, competitor_ads, gonderi_pipeline
+from . import ad_pipeline, competitor_ads, gonderi_pipeline, instagram_post
 from . import caption as caption_mod
 from . import chekich, config, remotion_video, scraper, state
 from . import wiro_video
@@ -131,7 +131,25 @@ def _run_post_mode(product, candidate, raw_image_path: str, caption: str, tmp: s
         send_document(images[0], label)
     send_message("ℹ️ Bilgi (paylaşma, sadece kontrol için)\n\n" + summary)
     send_message(caption)
+    info["instagram"] = _publish_instagram(images, caption, tmp)
     return info
+
+
+def _publish_instagram(images: list, caption: str, tmp: str) -> str:
+    """Telegram'a giden kareleri Instagram'a da atar; hata olursa sadece uyarir."""
+    if not instagram_post.enabled():
+        print("Instagram otomatik paylaşım kapalı (IG_USER_ID / IG_ACCESS_TOKEN yok).")
+        return "kapali"
+    print("Instagram'a otomatik paylaşılıyor...")
+    try:
+        link = instagram_post.publish(images, caption, f"{tmp}/instagram")
+    except Exception as exc:  # noqa: BLE001
+        print(f"UYARI: Instagram paylaşımı başarısız: {exc}")
+        send_message(f"⚠️ Instagram'a otomatik atılamadı, elle paylaşman lazım.\nSebep: {exc}"[:4000])
+        return "hata"
+    print(f"Instagram'da yayında: {link}")
+    send_message(f"✅ Instagram'da yayında: {link}")
+    return "paylasildi"
 
 
 def _build_story_text(product, candidate) -> str:

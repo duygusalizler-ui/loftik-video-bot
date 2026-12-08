@@ -1,5 +1,38 @@
 # Loftik Video Bot
 
+## YENİ: Instagram'a otomatik paylaşım
+
+"gonderi" modunda Telegram'a giden kaydırmalı gönderi **aynı anda Instagram'a
+da otomatik atılır** (resmi Instagram Graph API). Sonuç Telegram'a gelir:
+`✅ Instagram'da yayında: <link>` ya da hata olursa `⚠️ ... elle paylaşman lazım`
+(bu durumda Telegram'daki görseller her zamanki gibi elinde).
+
+Görseller Instagram'a dosya olarak yüklenemiyor, Instagram onları bir linkten
+indiriyor. Bu yüzden kareler kısa süreliğine bu reponun `ig-media` dalına
+konur, paylaşım bitince silinir. Ek bir hesap/servis gerekmez.
+
+**Kurulum (bir kere):**
+
+1. Instagram hesabı **Profesyonel (İşletme veya İçerik Üreticisi)** olmalı.
+2. https://developers.facebook.com → **Uygulama oluştur** → kullanım durumu
+   olarak **"Instagram ile mesajları ve içerikleri yönet"** seç.
+3. Uygulamada **Instagram API → API setup with Instagram login** bölümünde
+   Instagram hesabını ekle, **Generate token** ile erişim anahtarını al
+   (`instagram_business_content_publish` izni açık olmalı). Aynı ekranda
+   hesabın **Instagram User ID**'si yazar.
+4. Repo → Settings → Secrets and variables → Actions → **New repository secret**:
+
+| Secret adı | Değer |
+|---|---|
+| `IG_USER_ID` | Instagram User ID (sadece rakam) |
+| `IG_ACCESS_TOKEN` | Alınan erişim anahtarı (`IG...` veya `EAA...` ile başlar) |
+
+Anahtar **60 gün** geçerli; süresi dolunca Telegram'a hata mesajı gelir, aynı
+ekrandan yenisini alıp secret'ı güncellemen yeterli. Otomatik paylaşımı geçici
+kapatmak için repo Variable'ı `INSTAGRAM_AUTO_POST=kapali` yap.
+
+---
+
 ## YENİ: "gonderi" modu (varsayılan)
 
 Video yerine trendnora tarzı **kaydırmalı Instagram gönderisi** üretir:

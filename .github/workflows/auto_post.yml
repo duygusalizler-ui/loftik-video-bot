@@ -69,6 +69,10 @@ jobs:
           IGNORE_DAILY_LIMIT: ${{ inputs.limit_yok && 'true' || '' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          INSTAGRAM_AUTO_POST: ${{ vars.INSTAGRAM_AUTO_POST }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python -m src.main
 
       - name: posted.json değişikliğini kaydet
