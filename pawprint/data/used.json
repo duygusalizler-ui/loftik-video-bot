@@ -172,10 +172,11 @@
     7267520,
     39995025,
     5867581,
-    34711133
+    34711133,
+    35374264,
+    36121834
   ],
   "themes": [
-    "everyday_moments",
     "senior_dog",
     "paws",
     "puppy_to_senior",
@@ -194,7 +195,8 @@
     "walks",
     "owner_love",
     "everyday_moments",
-    "senior_dog"
+    "senior_dog",
+    "paws"
   ],
   "runs": [
     {
@@ -896,6 +898,14 @@
       "stock": [
         "https://www.pexels.com/video/mom-covering-her-daugther-with-a-blanket-5867581/",
         "https://www.pexels.com/video/sunlit-teddy-bear-on-a-cozy-sofa-34711133/"
+      ]
+    },
+    {
+      "at": "20261208_193718",
+      "theme": "paws",
+      "stock": [
+        "https://www.pexels.com/video/relaxed-dog-in-a-sunny-park-setting-35374264/",
+        "https://www.pexels.com/video/golden-retriever-relaxing-outdoors-on-a-sunny-day-36121834/"
       ]
     }
   ]
