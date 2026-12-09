@@ -567,6 +567,14 @@
       "mod": "gonderi",
       "kare": 4,
       "bot": false
+    },
+    {
+      "url": "https://www.loftikayakkabi.com/urun/mn2433-frt-erkek-bot-siyah",
+      "title": "MN2433 - FRT Erkek Bot SIYAH",
+      "posted_at": "2026-12-09T17:05:01.558375+00:00",
+      "mod": "gonderi",
+      "kare": 4,
+      "bot": true
     }
   ]
 }
