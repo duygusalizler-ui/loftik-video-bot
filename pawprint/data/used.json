@@ -174,10 +174,11 @@
     5867581,
     34711133,
     35374264,
-    36121834
+    36121834,
+    30744141,
+    26871287
   ],
   "themes": [
-    "senior_dog",
     "paws",
     "puppy_to_senior",
     "walks",
@@ -196,7 +197,8 @@
     "owner_love",
     "everyday_moments",
     "senior_dog",
-    "paws"
+    "paws",
+    "puppy_to_senior"
   ],
   "runs": [
     {
@@ -906,6 +908,14 @@
       "stock": [
         "https://www.pexels.com/video/relaxed-dog-in-a-sunny-park-setting-35374264/",
         "https://www.pexels.com/video/golden-retriever-relaxing-outdoors-on-a-sunny-day-36121834/"
+      ]
+    },
+    {
+      "at": "20261209_223411",
+      "theme": "puppy_to_senior",
+      "stock": [
+        "https://www.pexels.com/video/dog-shakes-hands-through-fence-interaction-30744141/",
+        "https://www.pexels.com/video/a-dog-laying-on-a-couch-with-a-blanket-over-it-26871287/"
       ]
     }
   ]
