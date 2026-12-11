@@ -176,10 +176,11 @@
     35374264,
     36121834,
     30744141,
-    26871287
+    26871287,
+    39834679,
+    7199263
   ],
   "themes": [
-    "paws",
     "puppy_to_senior",
     "walks",
     "owner_love",
@@ -198,7 +199,8 @@
     "everyday_moments",
     "senior_dog",
     "paws",
-    "puppy_to_senior"
+    "puppy_to_senior",
+    "walks"
   ],
   "runs": [
     {
@@ -916,6 +918,14 @@
       "stock": [
         "https://www.pexels.com/video/dog-shakes-hands-through-fence-interaction-30744141/",
         "https://www.pexels.com/video/a-dog-laying-on-a-couch-with-a-blanket-over-it-26871287/"
+      ]
+    },
+    {
+      "at": "20261211_002202",
+      "theme": "walks",
+      "stock": [
+        "https://www.pexels.com/video/border-collie-running-at-sunset-in-open-field-39834679/",
+        "https://www.pexels.com/video/woman-petting-a-dog-7199263/"
       ]
     }
   ]
