@@ -178,10 +178,11 @@
     30744141,
     26871287,
     39834679,
-    7199263
+    7199263,
+    35481318,
+    36460556
   ],
   "themes": [
-    "puppy_to_senior",
     "walks",
     "owner_love",
     "everyday_moments",
@@ -200,7 +201,8 @@
     "senior_dog",
     "paws",
     "puppy_to_senior",
-    "walks"
+    "walks",
+    "owner_love"
   ],
   "runs": [
     {
@@ -926,6 +928,14 @@
       "stock": [
         "https://www.pexels.com/video/border-collie-running-at-sunset-in-open-field-39834679/",
         "https://www.pexels.com/video/woman-petting-a-dog-7199263/"
+      ]
+    },
+    {
+      "at": "20261212_003744",
+      "theme": "owner_love",
+      "stock": [
+        "https://www.pexels.com/video/dog-walking-on-coastal-pathway-by-the-ocean-35481318/",
+        "https://www.pexels.com/video/man-and-dog-sitting-together-at-sunset-36460556/"
       ]
     }
   ]
