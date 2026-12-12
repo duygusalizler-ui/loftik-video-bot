@@ -180,10 +180,11 @@
     39834679,
     7199263,
     35481318,
-    36460556
+    36460556,
+    10602935,
+    8746942
   ],
   "themes": [
-    "walks",
     "owner_love",
     "everyday_moments",
     "senior_dog",
@@ -202,7 +203,8 @@
     "paws",
     "puppy_to_senior",
     "walks",
-    "owner_love"
+    "owner_love",
+    "everyday_moments"
   ],
   "runs": [
     {
@@ -936,6 +938,14 @@
       "stock": [
         "https://www.pexels.com/video/dog-walking-on-coastal-pathway-by-the-ocean-35481318/",
         "https://www.pexels.com/video/man-and-dog-sitting-together-at-sunset-36460556/"
+      ]
+    },
+    {
+      "at": "20261212_231246",
+      "theme": "everyday_moments",
+      "stock": [
+        "https://www.pexels.com/video/couple-lying-on-bed-while-watching-movie-10602935/",
+        "https://www.pexels.com/video/close-up-up-footage-of-a-labrador-retriever-8746942/"
       ]
     }
   ]
