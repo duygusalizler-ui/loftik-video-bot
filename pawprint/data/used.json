@@ -182,10 +182,11 @@
     35481318,
     36460556,
     10602935,
-    8746942
+    8746942,
+    6718232,
+    7279139
   ],
   "themes": [
-    "owner_love",
     "everyday_moments",
     "senior_dog",
     "paws",
@@ -204,7 +205,8 @@
     "puppy_to_senior",
     "walks",
     "owner_love",
-    "everyday_moments"
+    "everyday_moments",
+    "senior_dog"
   ],
   "runs": [
     {
@@ -946,6 +948,14 @@
       "stock": [
         "https://www.pexels.com/video/couple-lying-on-bed-while-watching-movie-10602935/",
         "https://www.pexels.com/video/close-up-up-footage-of-a-labrador-retriever-8746942/"
+      ]
+    },
+    {
+      "at": "20261213_225723",
+      "theme": "senior_dog",
+      "stock": [
+        "https://www.pexels.com/video/couple-sleeping-apart-6718232/",
+        "https://www.pexels.com/video/dog-lying-on-sofa-7279139/"
       ]
     }
   ]
