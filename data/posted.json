@@ -607,6 +607,14 @@
       "mod": "gonderi",
       "kare": 4,
       "bot": false
+    },
+    {
+      "url": "https://www.loftikayakkabi.com/urun/mn213-sst-bryggen-erkek-bot-taba",
+      "title": "MN213 - SST Bryggen Erkek Bot TABA",
+      "posted_at": "2026-12-15T23:21:51.717946+00:00",
+      "mod": "gonderi",
+      "kare": 4,
+      "bot": true
     }
   ]
 }
