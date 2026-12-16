@@ -186,10 +186,11 @@
     6718232,
     7279139,
     6615872,
-    37589235
+    37589235,
+    8746942,
+    39995023
   ],
   "themes": [
-    "senior_dog",
     "paws",
     "puppy_to_senior",
     "walks",
@@ -208,7 +209,8 @@
     "owner_love",
     "everyday_moments",
     "senior_dog",
-    "paws"
+    "paws",
+    "puppy_to_senior"
   ],
   "runs": [
     {
@@ -966,6 +968,14 @@
       "stock": [
         "https://www.pexels.com/video/a-man-and-a-woman-enjoying-the-snow-fall-while-playing-with-a-dog-6615872/",
         "https://www.pexels.com/video/golden-retriever-puppy-relaxing-outdoors-37589235/"
+      ]
+    },
+    {
+      "at": "20261216_025956",
+      "theme": "puppy_to_senior",
+      "stock": [
+        "https://www.pexels.com/video/close-up-up-footage-of-a-labrador-retriever-8746942/",
+        "https://www.pexels.com/video/cute-puppy-playing-with-toy-on-rug-39995023/"
       ]
     }
   ]
