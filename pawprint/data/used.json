@@ -188,10 +188,11 @@
     6615872,
     37589235,
     8746942,
-    39995023
+    39995023,
+    34476796,
+    38550302
   ],
   "themes": [
-    "paws",
     "puppy_to_senior",
     "walks",
     "owner_love",
@@ -210,7 +211,8 @@
     "everyday_moments",
     "senior_dog",
     "paws",
-    "puppy_to_senior"
+    "puppy_to_senior",
+    "walks"
   ],
   "runs": [
     {
@@ -976,6 +978,14 @@
       "stock": [
         "https://www.pexels.com/video/close-up-up-footage-of-a-labrador-retriever-8746942/",
         "https://www.pexels.com/video/cute-puppy-playing-with-toy-on-rug-39995023/"
+      ]
+    },
+    {
+      "at": "20261216_180704",
+      "theme": "walks",
+      "stock": [
+        "https://www.pexels.com/video/relaxing-evening-ride-in-vast-open-field-34476796/",
+        "https://www.pexels.com/video/woman-and-dog-in-lush-green-field-under-cloudy-sky-38550302/"
       ]
     }
   ]
