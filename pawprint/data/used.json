@@ -192,10 +192,11 @@
     34476796,
     38550302,
     7515867,
-    5540207
+    5540207,
+    32562247,
+    37589235
   ],
   "themes": [
-    "walks",
     "owner_love",
     "everyday_moments",
     "senior_dog",
@@ -214,7 +215,8 @@
     "paws",
     "puppy_to_senior",
     "walks",
-    "owner_love"
+    "owner_love",
+    "everyday_moments"
   ],
   "runs": [
     {
@@ -996,6 +998,14 @@
       "stock": [
         "https://www.pexels.com/video/a-woman-training-her-dog-in-the-park-7515867/",
         "https://www.pexels.com/video/young-woman-and-dog-in-park-5540207/"
+      ]
+    },
+    {
+      "at": "20261217_194806",
+      "theme": "everyday_moments",
+      "stock": [
+        "https://www.pexels.com/video/golden-retriever-enjoying-a-sunny-day-outdoors-32562247/",
+        "https://www.pexels.com/video/golden-retriever-puppy-relaxing-outdoors-37589235/"
       ]
     }
   ]
