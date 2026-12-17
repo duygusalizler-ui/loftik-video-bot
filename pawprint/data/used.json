@@ -190,10 +190,11 @@
     8746942,
     39995023,
     34476796,
-    38550302
+    38550302,
+    7515867,
+    5540207
   ],
   "themes": [
-    "puppy_to_senior",
     "walks",
     "owner_love",
     "everyday_moments",
@@ -212,7 +213,8 @@
     "senior_dog",
     "paws",
     "puppy_to_senior",
-    "walks"
+    "walks",
+    "owner_love"
   ],
   "runs": [
     {
@@ -986,6 +988,14 @@
       "stock": [
         "https://www.pexels.com/video/relaxing-evening-ride-in-vast-open-field-34476796/",
         "https://www.pexels.com/video/woman-and-dog-in-lush-green-field-under-cloudy-sky-38550302/"
+      ]
+    },
+    {
+      "at": "20261217_142902",
+      "theme": "owner_love",
+      "stock": [
+        "https://www.pexels.com/video/a-woman-training-her-dog-in-the-park-7515867/",
+        "https://www.pexels.com/video/young-woman-and-dog-in-park-5540207/"
       ]
     }
   ]
