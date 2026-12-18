@@ -196,10 +196,11 @@
     32562247,
     37589235,
     6446188,
-    32535227
+    32535227,
+    40175663,
+    35605512
   ],
   "themes": [
-    "everyday_moments",
     "senior_dog",
     "paws",
     "puppy_to_senior",
@@ -218,7 +219,8 @@
     "walks",
     "owner_love",
     "everyday_moments",
-    "senior_dog"
+    "senior_dog",
+    "paws"
   ],
   "runs": [
     {
@@ -1016,6 +1018,14 @@
       "stock": [
         "https://www.pexels.com/video/woman-lying-down-on-bed-6446188/",
         "https://www.pexels.com/video/sleeping-dog-relaxed-in-cozy-indoors-setting-32535227/"
+      ]
+    },
+    {
+      "at": "20261218_195042",
+      "theme": "paws",
+      "stock": [
+        "https://www.pexels.com/video/dog-enjoying-a-sunset-beach-stroll-40175663/",
+        "https://www.pexels.com/video/dog-posing-in-scenic-outdoors-setting-35605512/"
       ]
     }
   ]
