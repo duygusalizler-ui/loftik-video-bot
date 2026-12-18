@@ -194,10 +194,11 @@
     7515867,
     5540207,
     32562247,
-    37589235
+    37589235,
+    6446188,
+    32535227
   ],
   "themes": [
-    "owner_love",
     "everyday_moments",
     "senior_dog",
     "paws",
@@ -216,7 +217,8 @@
     "puppy_to_senior",
     "walks",
     "owner_love",
-    "everyday_moments"
+    "everyday_moments",
+    "senior_dog"
   ],
   "runs": [
     {
@@ -1006,6 +1008,14 @@
       "stock": [
         "https://www.pexels.com/video/golden-retriever-enjoying-a-sunny-day-outdoors-32562247/",
         "https://www.pexels.com/video/golden-retriever-puppy-relaxing-outdoors-37589235/"
+      ]
+    },
+    {
+      "at": "20261218_140143",
+      "theme": "senior_dog",
+      "stock": [
+        "https://www.pexels.com/video/woman-lying-down-on-bed-6446188/",
+        "https://www.pexels.com/video/sleeping-dog-relaxed-in-cozy-indoors-setting-32535227/"
       ]
     }
   ]
