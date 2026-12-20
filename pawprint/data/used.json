@@ -202,10 +202,11 @@
     31916188,
     11920096,
     35918965,
-    35481318
+    35481318,
+    35459385,
+    5540207
   ],
   "themes": [
-    "puppy_to_senior",
     "walks",
     "owner_love",
     "everyday_moments",
@@ -224,7 +225,8 @@
     "senior_dog",
     "paws",
     "puppy_to_senior",
-    "walks"
+    "walks",
+    "owner_love"
   ],
   "runs": [
     {
@@ -1046,6 +1048,14 @@
       "stock": [
         "https://www.pexels.com/video/golden-sunset-over-peaceful-grass-field-35918965/",
         "https://www.pexels.com/video/dog-walking-on-coastal-pathway-by-the-ocean-35481318/"
+      ]
+    },
+    {
+      "at": "20261220_192444",
+      "theme": "owner_love",
+      "stock": [
+        "https://www.pexels.com/video/golden-retriever-walking-along-sunny-lakeside-35459385/",
+        "https://www.pexels.com/video/young-woman-and-dog-in-park-5540207/"
       ]
     }
   ]
