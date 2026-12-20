@@ -647,6 +647,14 @@
       "mod": "gonderi",
       "kare": 4,
       "bot": false
+    },
+    {
+      "url": "https://www.loftikayakkabi.com/urun/mn613-cst-erkek-ayakkabi-siyah",
+      "title": "MN613 - CST Erkek Ayakkabı SIYAH",
+      "posted_at": "2026-12-20T16:14:44.355481+00:00",
+      "mod": "gonderi",
+      "kare": 4,
+      "bot": true
     }
   ]
 }
