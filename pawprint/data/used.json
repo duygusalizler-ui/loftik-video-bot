@@ -200,10 +200,11 @@
     40175663,
     35605512,
     31916188,
-    11920096
+    11920096,
+    35918965,
+    35481318
   ],
   "themes": [
-    "paws",
     "puppy_to_senior",
     "walks",
     "owner_love",
@@ -222,7 +223,8 @@
     "everyday_moments",
     "senior_dog",
     "paws",
-    "puppy_to_senior"
+    "puppy_to_senior",
+    "walks"
   ],
   "runs": [
     {
@@ -1036,6 +1038,14 @@
       "stock": [
         "https://www.pexels.com/video/cozy-white-dog-resting-indoors-on-bed-31916188/",
         "https://www.pexels.com/video/woman-with-dogs-in-garden-11920096/"
+      ]
+    },
+    {
+      "at": "20261220_133252",
+      "theme": "walks",
+      "stock": [
+        "https://www.pexels.com/video/golden-sunset-over-peaceful-grass-field-35918965/",
+        "https://www.pexels.com/video/dog-walking-on-coastal-pathway-by-the-ocean-35481318/"
       ]
     }
   ]
