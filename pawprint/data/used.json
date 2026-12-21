@@ -204,10 +204,11 @@
     35918965,
     35481318,
     35459385,
-    5540207
+    5540207,
+    29477854,
+    5744673
   ],
   "themes": [
-    "walks",
     "owner_love",
     "everyday_moments",
     "senior_dog",
@@ -226,7 +227,8 @@
     "paws",
     "puppy_to_senior",
     "walks",
-    "owner_love"
+    "owner_love",
+    "everyday_moments"
   ],
   "runs": [
     {
@@ -1056,6 +1058,14 @@
       "stock": [
         "https://www.pexels.com/video/golden-retriever-walking-along-sunny-lakeside-35459385/",
         "https://www.pexels.com/video/young-woman-and-dog-in-park-5540207/"
+      ]
+    },
+    {
+      "at": "20261221_165748",
+      "theme": "everyday_moments",
+      "stock": [
+        "https://www.pexels.com/video/cheerful-golden-retriever-in-cozy-room-29477854/",
+        "https://www.pexels.com/video/person-petting-a-dog-5744673/"
       ]
     }
   ]
