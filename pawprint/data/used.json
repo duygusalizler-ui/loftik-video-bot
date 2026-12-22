@@ -206,10 +206,11 @@
     35459385,
     5540207,
     29477854,
-    5744673
+    5744673,
+    7131825,
+    19892886
   ],
   "themes": [
-    "owner_love",
     "everyday_moments",
     "senior_dog",
     "paws",
@@ -228,7 +229,8 @@
     "puppy_to_senior",
     "walks",
     "owner_love",
-    "everyday_moments"
+    "everyday_moments",
+    "senior_dog"
   ],
   "runs": [
     {
@@ -1066,6 +1068,14 @@
       "stock": [
         "https://www.pexels.com/video/cheerful-golden-retriever-in-cozy-room-29477854/",
         "https://www.pexels.com/video/person-petting-a-dog-5744673/"
+      ]
+    },
+    {
+      "at": "20261222_150637",
+      "theme": "senior_dog",
+      "stock": [
+        "https://www.pexels.com/video/man-feeling-sleepy-7131825/",
+        "https://www.pexels.com/video/a-dog-laying-on-a-couch-with-its-head-on-the-pillow-19892886/"
       ]
     }
   ]
