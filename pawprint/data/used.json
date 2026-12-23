@@ -212,10 +212,11 @@
     41527444,
     33151129,
     35481318,
-    33151129
+    33151129,
+    34801745,
+    38550302
   ],
   "themes": [
-    "paws",
     "puppy_to_senior",
     "walks",
     "owner_love",
@@ -234,7 +235,8 @@
     "everyday_moments",
     "senior_dog",
     "paws",
-    "puppy_to_senior"
+    "puppy_to_senior",
+    "walks"
   ],
   "runs": [
     {
@@ -1096,6 +1098,14 @@
       "stock": [
         "https://www.pexels.com/video/dog-walking-on-coastal-pathway-by-the-ocean-35481318/",
         "https://www.pexels.com/video/playful-golden-retriever-in-scenic-field-33151129/"
+      ]
+    },
+    {
+      "at": "20261223_204648",
+      "theme": "walks",
+      "stock": [
+        "https://www.pexels.com/video/silhouette-of-border-collie-at-sunset-in-field-34801745/",
+        "https://www.pexels.com/video/woman-and-dog-in-lush-green-field-under-cloudy-sky-38550302/"
       ]
     }
   ]
