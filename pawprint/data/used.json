@@ -210,10 +210,11 @@
     7131825,
     19892886,
     41527444,
+    33151129,
+    35481318,
     33151129
   ],
   "themes": [
-    "senior_dog",
     "paws",
     "puppy_to_senior",
     "walks",
@@ -232,7 +233,8 @@
     "owner_love",
     "everyday_moments",
     "senior_dog",
-    "paws"
+    "paws",
+    "puppy_to_senior"
   ],
   "runs": [
     {
@@ -1085,6 +1087,14 @@
       "theme": "paws",
       "stock": [
         "https://www.pexels.com/video/stray-dog-in-rustic-outdoor-setting-41527444/",
+        "https://www.pexels.com/video/playful-golden-retriever-in-scenic-field-33151129/"
+      ]
+    },
+    {
+      "at": "20261223_145858",
+      "theme": "puppy_to_senior",
+      "stock": [
+        "https://www.pexels.com/video/dog-walking-on-coastal-pathway-by-the-ocean-35481318/",
         "https://www.pexels.com/video/playful-golden-retriever-in-scenic-field-33151129/"
       ]
     }
