@@ -214,10 +214,11 @@
     35481318,
     33151129,
     34801745,
-    38550302
+    38550302,
+    7515867,
+    33151129
   ],
   "themes": [
-    "puppy_to_senior",
     "walks",
     "owner_love",
     "everyday_moments",
@@ -236,7 +237,8 @@
     "senior_dog",
     "paws",
     "puppy_to_senior",
-    "walks"
+    "walks",
+    "owner_love"
   ],
   "runs": [
     {
@@ -1106,6 +1108,14 @@
       "stock": [
         "https://www.pexels.com/video/silhouette-of-border-collie-at-sunset-in-field-34801745/",
         "https://www.pexels.com/video/woman-and-dog-in-lush-green-field-under-cloudy-sky-38550302/"
+      ]
+    },
+    {
+      "at": "20261224_145556",
+      "theme": "owner_love",
+      "stock": [
+        "https://www.pexels.com/video/a-woman-training-her-dog-in-the-park-7515867/",
+        "https://www.pexels.com/video/playful-golden-retriever-in-scenic-field-33151129/"
       ]
     }
   ]
