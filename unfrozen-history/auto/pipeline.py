@@ -40,6 +40,8 @@ def main(force=False):
     except I.QuotaDone:
         log("gorsel kotasi bitti; yarin devam"); return 75
     except Exception as e:
+        if "429" in str(e) or "Too Many Requests" in str(e):  # Cloudflare gunluk bedava kota doldu: hata sayilmaz, yarin devam
+            log("Cloudflare gunluk kota doldu; is yarin (00:17 UTC) kaldigi yerden devam edecek"); return 75
         log("HATA:", e); traceback.print_exc()
         telegram(f"Unfrozen hata ({os.path.basename(job)}): {str(e)[:300]}")
         n = jload(os.path.join(job, "fails.json"), 0) + 1
