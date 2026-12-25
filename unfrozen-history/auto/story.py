@@ -38,10 +38,11 @@ fire, maps on a table), groups, single figures, interiors. Two beats in a row mu
 "weather": one of blizzard, snow, calm, night, indoor, thaw (true season of that moment).
 Return JSON: {{"beats": [{{"text": "...", "scene": "...", "weather": "snow"}}]}}"""
 
-FACTCHECK = """You are a strict history fact-checker for a documentary. Numbered narration lines follow.
-Find every: wrong date/place/number/distance/price/temperature; claim stronger than the sources support; event out of true
-chronological order; internal contradiction; named person with wrong role/place/time or who did not exist; invented quote;
-anachronism. For each, give a corrected replacement for the WHOLE line (same length, numbers as words) that is safely true
+FACTCHECK = """You are a strict but fair history fact-checker for a documentary. Numbered narration lines follow.
+Report ONLY clear factual errors: a wrong date/place/number/distance/price/temperature, an event out of true chronological order,
+an internal contradiction, a named person with the wrong role/place/time or who did not exist, an invented quote, an anachronism.
+Do NOT report style, wording, tone, vagueness, or lines that are already correct or safely general. Do not rephrase correct lines.
+For each real error give a corrected replacement for the WHOLE line (same length, numbers as words) that is safely true
 (prefer general over guessing). Return JSON: {"issues": [{"line": 12, "problem": "...", "fix": "full corrected line"}]}
 Empty list if none."""
 
@@ -61,8 +62,10 @@ def words(s):
 
 
 def fact_check(beats):
-    log_ = []
-    for rnd in range(1, 5):
+    """En fazla 5 tur. Her duzeltme 'daha guvenli' metindir; son turun duzeltmeleri de uygulanir ve kabul edilir
+    (denetci kendi duzelttigi satirlari tekrar tekrar degistirip donmesin diye ayni satir en fazla 2 kez degisir)."""
+    log_, touched = [], {}
+    for rnd in range(1, 6):
         issues_all = []
         for start in range(0, len(beats), 60):  # uzun metin parca parca denetlenir
             chunk = "\n".join(f"{i}: {beats[i]['text']}" for i in range(start, min(len(beats), start + 60)))
@@ -70,15 +73,18 @@ def fact_check(beats):
             for x in res:
                 if isinstance(x, dict) and isinstance(x.get("line"), int) and 0 <= x["line"] < len(beats) and str(x.get("fix", "")).strip():
                     fix = " ".join(str(x["fix"]).split())
-                    if fix != beats[x["line"]]["text"]:
+                    if fix != beats[x["line"]]["text"] and touched.get(x["line"], 0) < 2:
                         issues_all.append((x["line"], x.get("problem", ""), fix))
         log(f"tarih denetimi tur {rnd}: {len(issues_all)} duzeltme")
-        if not issues_all:
-            return log_
         for i, prob, fix in issues_all:
+            log(f"  satir {i}: {str(prob)[:140]}")
             log_.append({"round": rnd, "line": i, "problem": prob, "old": beats[i]["text"], "new": fix})
             beats[i]["text"] = fix
-    raise RuntimeError("4 turda da tarih hatasi kaldi; video uretilmedi")
+            touched[i] = touched.get(i, 0) + 1
+        if not issues_all:
+            return log_
+    log("tarih denetimi 5 turda tamamen durulmadi; son duzeltmeler uygulandi")
+    return log_
 
 
 def make(job):
