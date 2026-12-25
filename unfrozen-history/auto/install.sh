@@ -47,7 +47,8 @@ if [ ! -f .env ]; then cp env.example .env; fi
 chown $U:$U .env; chmod 600 .env
 
 echo "== zamanlama (her gun 03:17 TR = 00:17 UTC; yarim is varsa bitirir, haftada VIDEOS_PER_WEEK video)"
-( crontab -u $U -l 2>/dev/null | grep -v 'unfrozen-history/auto/run.sh' ; echo "17 0 * * * $AUTO/run.sh" ) | crontab -u $U -
+CUR="$(crontab -u $U -l 2>/dev/null | grep -v 'unfrozen-history/auto/run.sh' || true)"
+printf '%s\n%s\n' "$CUR" "17 0 * * * $AUTO/run.sh" | sed '/^$/d' | crontab -u $U -
 
 echo
 echo "KURULUM TAMAM."
