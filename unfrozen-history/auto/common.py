@@ -1,6 +1,6 @@
 """Unfrozen History otomatik belgesel hatti - ortak ayarlar.
 Anahtarlar sunucudaki .env dosyasindan okunur (git'e girmez). Hicbir anahtar loga yazilmaz."""
-import json, os, sys, time, urllib.request, urllib.parse
+import json, os, sys, time, urllib.error, urllib.request, urllib.parse
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA = os.environ.get("UF_DATA") or os.path.join(os.path.expanduser("~"), "unfrozen-data")
@@ -62,17 +62,23 @@ def gemini(system, prompt, temperature=0.7, max_tokens=30000):
     if not key:
         sys.exit("HATA: .env icinde GEMINI_API_KEY yok")
     model = E("GEMINI_MODEL") or "gemini-3.5-flash"
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     body = {"systemInstruction": {"parts": [{"text": system}]}, "contents": [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens, "responseMimeType": "application/json"}}
     last = None
     for a in range(4):
         try:
-            d = http_json(url, body, timeout=400)
+            d = http_json(url, body, headers={"x-goog-api-key": key.strip()}, timeout=400)
             txt = "".join(p.get("text", "") for p in d["candidates"][0]["content"]["parts"]).strip()
             if txt.startswith("```"):
                 txt = txt.split("```")[1].removeprefix("json")
             return json.JSONDecoder().raw_decode(txt[txt.find("{"):] if "{" in txt else txt)[0]
+        except urllib.error.HTTPError as e:
+            last = e
+            msg = e.read().decode(errors="ignore")[:400]
+            log(f"gemini deneme {a + 1}/4 basarisiz: HTTP {e.code} {msg}")
+            if e.code in (400, 401, 403):  # anahtar/izin sorunu: tekrar denemek anlamsiz
+                raise RuntimeError(f"Gemini anahtari reddedildi (HTTP {e.code}). .env'deki GEMINI_API_KEY'i kontrol et: {msg[:200]}")
         except Exception as e:
             last = e
             log(f"gemini deneme {a + 1}/4 basarisiz: {str(e)[:200]}")
