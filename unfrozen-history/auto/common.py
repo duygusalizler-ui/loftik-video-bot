@@ -62,13 +62,17 @@ def gemini(system, prompt, temperature=0.7, max_tokens=30000):
     if not key:
         sys.exit("HATA: .env icinde GEMINI_API_KEY yok")
     model = E("GEMINI_MODEL") or "gemini-3.5-flash"
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    key = key.strip()
+    if key.startswith("AQ."):  # Vertex AI "express mode" anahtari (AQ. ile baslar): farkli adres
+        url, hdr = f"https://aiplatform.googleapis.com/v1/publishers/google/models/{model}:generateContent?key={key}", {}
+    else:                      # Google AI Studio anahtari (AIza...)
+        url, hdr = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", {"x-goog-api-key": key}
     body = {"systemInstruction": {"parts": [{"text": system}]}, "contents": [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens, "responseMimeType": "application/json"}}
     last = None
     for a in range(4):
         try:
-            d = http_json(url, body, headers={"x-goog-api-key": key.strip()}, timeout=400)
+            d = http_json(url, body, headers=hdr, timeout=400)
             txt = "".join(p.get("text", "") for p in d["candidates"][0]["content"]["parts"]).strip()
             if txt.startswith("```"):
                 txt = txt.split("```")[1].removeprefix("json")
