@@ -220,10 +220,11 @@
     7505920,
     7199263,
     41404252,
-    41127604
+    41127604,
+    9314167,
+    35481318
   ],
   "themes": [
-    "everyday_moments",
     "senior_dog",
     "paws",
     "puppy_to_senior",
@@ -242,7 +243,8 @@
     "walks",
     "owner_love",
     "everyday_moments",
-    "senior_dog"
+    "senior_dog",
+    "paws"
   ],
   "runs": [
     {
@@ -1136,6 +1138,14 @@
       "stock": [
         "https://www.pexels.com/video/adorable-shih-tzu-relaxing-on-a-sofa-41404252/",
         "https://www.pexels.com/video/gentle-handshake-with-sleeping-dog-41127604/"
+      ]
+    },
+    {
+      "at": "20261225_203917",
+      "theme": "paws",
+      "stock": [
+        "https://www.pexels.com/video/a-person-petting-a-dog-9314167/",
+        "https://www.pexels.com/video/dog-walking-on-coastal-pathway-by-the-ocean-35481318/"
       ]
     }
   ]
