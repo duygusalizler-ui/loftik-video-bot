@@ -56,12 +56,12 @@ def telegram(text):
         log("telegram gonderilemedi:", e)
 
 
-def gemini(system, prompt, temperature=0.7, max_tokens=30000):
+def _gemini(system, prompt, temperature=0.7, max_tokens=30000):
     """Gemini REST (SDK yok). JSON cikti dondurur. Anahtar turu ne olursa olsun calisan adresi kendisi bulur:
     AI Studio (header), AI Studio (?key=), Vertex express (?key=). Calisan yol hatirlanir."""
     key = (E("GEMINI_API_KEY") or "").strip().strip('"').strip("'")
     if not key:
-        sys.exit("HATA: .env icinde GEMINI_API_KEY yok")
+        raise RuntimeError("GEMINI_API_KEY yok")
     model = E("GEMINI_MODEL") or "gemini-3.5-flash"
     gl = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     vx = f"https://aiplatform.googleapis.com/v1/publishers/google/models/{model}:generateContent"
@@ -105,3 +105,53 @@ def gemini(system, prompt, temperature=0.7, max_tokens=30000):
             raise RuntimeError("Gemini anahtari hicbir adreste kabul edilmedi. .env'deki GEMINI_API_KEY'i kontrol et.\n" + "\n".join(auth_errors))
         time.sleep(10 * (a + 1))
     raise RuntimeError(f"Gemini calismadi: {last}")
+
+
+def _parse_json(txt):
+    txt = (txt or "").strip()
+    if txt.startswith("```"):
+        txt = txt.split("```")[1].removeprefix("json")
+    return json.JSONDecoder().raw_decode(txt[txt.find("{"):] if "{" in txt else txt)[0]
+
+
+def _cloudflare_llm(system, prompt, temperature=0.7, max_tokens=12000):
+    """Yedek yazar: Cloudflare Workers AI (bedava kota) - gpt-oss-120b."""
+    acc, tok = E("CF_ACCOUNT_ID"), E("CF_API_TOKEN")
+    model = E("CF_TEXT_MODEL") or "@cf/openai/gpt-oss-120b"
+    url = f"https://api.cloudflare.com/client/v4/accounts/{acc}/ai/run/{model}"
+    body = {"messages": [{"role": "system", "content": system + "\nReturn ONLY valid JSON, no markdown."},
+                         {"role": "user", "content": prompt}], "max_tokens": max_tokens, "temperature": temperature}
+    last = None
+    for a in range(4):
+        try:
+            d = http_json(url, body, headers={"Authorization": f"Bearer {tok}"}, timeout=400)
+            r = d.get("result", {})
+            txt = r["choices"][0]["message"]["content"] if "choices" in r else r.get("response")
+            if isinstance(txt, dict):
+                return txt
+            return _parse_json(txt)
+        except Exception as e:
+            last = e
+            msg = e.read().decode(errors="ignore")[:200] if hasattr(e, "read") else str(e)[:200]
+            log(f"cloudflare yazar deneme {a + 1}/4: {msg}")
+            time.sleep(10 * (a + 1))
+    raise RuntimeError(f"Cloudflare yazar calismadi: {last}")
+
+
+_PROVIDER = None
+
+
+def gemini(system, prompt, temperature=0.7, max_tokens=30000):
+    """Senaryo yazari: once Gemini; anahtar yok/reddedildiyse Cloudflare (gpt-oss-120b) ile devam eder."""
+    global _PROVIDER
+    pref = (E("LLM_PROVIDER") or "auto").lower()
+    if pref == "cloudflare" or _PROVIDER == "cf":
+        return _cloudflare_llm(system, prompt, temperature, min(max_tokens, 12000))
+    try:
+        return _gemini(system, prompt, temperature, max_tokens)
+    except RuntimeError as e:
+        if "anahtar" in str(e).lower() or "GEMINI_API_KEY yok" in str(e):
+            log("Gemini kullanilamiyor, Cloudflare yazara geciliyor:", str(e).splitlines()[0][:120])
+            _PROVIDER = "cf"
+            return _cloudflare_llm(system, prompt, temperature, min(max_tokens, 12000))
+        raise
