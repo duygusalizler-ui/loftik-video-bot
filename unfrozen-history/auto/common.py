@@ -57,34 +57,51 @@ def telegram(text):
 
 
 def gemini(system, prompt, temperature=0.7, max_tokens=30000):
-    """Gemini REST (SDK yok). JSON cikti dondurur."""
-    key = E("GEMINI_API_KEY")
+    """Gemini REST (SDK yok). JSON cikti dondurur. Anahtar turu ne olursa olsun calisan adresi kendisi bulur:
+    AI Studio (header), AI Studio (?key=), Vertex express (?key=). Calisan yol hatirlanir."""
+    key = (E("GEMINI_API_KEY") or "").strip().strip('"').strip("'")
     if not key:
         sys.exit("HATA: .env icinde GEMINI_API_KEY yok")
     model = E("GEMINI_MODEL") or "gemini-3.5-flash"
-    key = key.strip()
-    if key.startswith("AQ."):  # Vertex AI "express mode" anahtari (AQ. ile baslar): farkli adres
-        url, hdr = f"https://aiplatform.googleapis.com/v1/publishers/google/models/{model}:generateContent?key={key}", {}
-    else:                      # Google AI Studio anahtari (AIza...)
-        url, hdr = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", {"x-goog-api-key": key}
+    gl = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    vx = f"https://aiplatform.googleapis.com/v1/publishers/google/models/{model}:generateContent"
+    routes = [(gl, {"x-goog-api-key": key}), (gl + "?key=" + key, {}), (vx + "?key=" + key, {})]
+    if key.startswith("AQ."):
+        routes = [routes[2], routes[0], routes[1]]
+    global _ROUTE
+    try:
+        _ROUTE
+    except NameError:
+        _ROUTE = None
+    if _ROUTE is not None:
+        routes = [routes[_ROUTE]] + [r for i, r in enumerate(routes) if i != _ROUTE]
     body = {"systemInstruction": {"parts": [{"text": system}]}, "contents": [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens, "responseMimeType": "application/json"}}
     last = None
     for a in range(4):
-        try:
-            d = http_json(url, body, headers=hdr, timeout=400)
-            txt = "".join(p.get("text", "") for p in d["candidates"][0]["content"]["parts"]).strip()
-            if txt.startswith("```"):
-                txt = txt.split("```")[1].removeprefix("json")
-            return json.JSONDecoder().raw_decode(txt[txt.find("{"):] if "{" in txt else txt)[0]
-        except urllib.error.HTTPError as e:
-            last = e
-            msg = e.read().decode(errors="ignore")[:400]
-            log(f"gemini deneme {a + 1}/4 basarisiz: HTTP {e.code} {msg}")
-            if e.code in (400, 401, 403):  # anahtar/izin sorunu: tekrar denemek anlamsiz
-                raise RuntimeError(f"Gemini anahtari reddedildi (HTTP {e.code}). .env'deki GEMINI_API_KEY'i kontrol et: {msg[:200]}")
-        except Exception as e:
-            last = e
-            log(f"gemini deneme {a + 1}/4 basarisiz: {str(e)[:200]}")
-            time.sleep(10 * (a + 1))
+        auth_errors = []
+        for ri, (url, hdr) in enumerate(routes):
+            try:
+                d = http_json(url, body, headers=hdr, timeout=400)
+                txt = "".join(p.get("text", "") for p in d["candidates"][0]["content"]["parts"]).strip()
+                if txt.startswith("```"):
+                    txt = txt.split("```")[1].removeprefix("json")
+                if _ROUTE is None:
+                    _ROUTE = [r for r in [(gl, {"x-goog-api-key": key}), (gl + "?key=" + key, {}), (vx + "?key=" + key, {})]].index((url, hdr))
+                return json.JSONDecoder().raw_decode(txt[txt.find("{"):] if "{" in txt else txt)[0]
+            except urllib.error.HTTPError as e:
+                msg = e.read().decode(errors="ignore")[:300]
+                if e.code in (400, 401, 403, 404):
+                    auth_errors.append(f"{url.split('/v1')[0]} -> HTTP {e.code}: {msg[:160]}")
+                    continue  # sonraki adresi dene
+                last = e
+                log(f"gemini HTTP {e.code}: {msg[:200]}")
+                break
+            except Exception as e:
+                last = e
+                log(f"gemini hata: {str(e)[:200]}")
+                break
+        else:
+            raise RuntimeError("Gemini anahtari hicbir adreste kabul edilmedi. .env'deki GEMINI_API_KEY'i kontrol et.\n" + "\n".join(auth_errors))
+        time.sleep(10 * (a + 1))
     raise RuntimeError(f"Gemini calismadi: {last}")
