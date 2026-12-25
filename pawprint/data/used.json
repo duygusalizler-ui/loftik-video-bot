@@ -218,10 +218,11 @@
     7515867,
     33151129,
     7505920,
-    7199263
+    7199263,
+    41404252,
+    41127604
   ],
   "themes": [
-    "owner_love",
     "everyday_moments",
     "senior_dog",
     "paws",
@@ -240,7 +241,8 @@
     "puppy_to_senior",
     "walks",
     "owner_love",
-    "everyday_moments"
+    "everyday_moments",
+    "senior_dog"
   ],
   "runs": [
     {
@@ -1126,6 +1128,14 @@
       "stock": [
         "https://www.pexels.com/video/a-woman-waking-up-in-bed-7505920/",
         "https://www.pexels.com/video/woman-petting-a-dog-7199263/"
+      ]
+    },
+    {
+      "at": "20261225_145358",
+      "theme": "senior_dog",
+      "stock": [
+        "https://www.pexels.com/video/adorable-shih-tzu-relaxing-on-a-sofa-41404252/",
+        "https://www.pexels.com/video/gentle-handshake-with-sleeping-dog-41127604/"
       ]
     }
   ]
