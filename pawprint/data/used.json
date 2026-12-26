@@ -222,10 +222,11 @@
     41404252,
     41127604,
     9314167,
-    35481318
+    35481318,
+    30744141,
+    39995025
   ],
   "themes": [
-    "senior_dog",
     "paws",
     "puppy_to_senior",
     "walks",
@@ -244,7 +245,8 @@
     "owner_love",
     "everyday_moments",
     "senior_dog",
-    "paws"
+    "paws",
+    "puppy_to_senior"
   ],
   "runs": [
     {
@@ -1146,6 +1148,14 @@
       "stock": [
         "https://www.pexels.com/video/a-person-petting-a-dog-9314167/",
         "https://www.pexels.com/video/dog-walking-on-coastal-pathway-by-the-ocean-35481318/"
+      ]
+    },
+    {
+      "at": "20261226_141708",
+      "theme": "puppy_to_senior",
+      "stock": [
+        "https://www.pexels.com/video/dog-shakes-hands-through-fence-interaction-30744141/",
+        "https://www.pexels.com/video/adorable-golden-retriever-puppy-indoors-39995025/"
       ]
     }
   ]
