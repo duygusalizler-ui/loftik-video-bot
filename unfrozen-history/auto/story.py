@@ -1,0 +1,140 @@
+"""Senaryo: konu -> bolum plani -> her bolumun metni + sahne tarifleri -> tarih denetcisi.
+Cikti: <is>/story.json  {title, title_alt, thumb_hook, description, tags, pinned_comment, sources, beats:[...]}
+beat: {text, scene, weather, chapter, card?}
+"""
+import os, re, sys
+from common import DATA, ROOT, E, gemini, jload, jsave, log
+
+WPM = 140  # anlatim hizi (kelime/dk)
+
+STYLE_RULES = """CHANNEL: "Unfrozen History" - true stories of people who survived the coldest moments in history
+(winter wars, polar expeditions, blizzards, frozen sieges, shipwrecks in ice, gold rushes, famines).
+AUDIENCE: men 55+, USA/UK/Canada, watching on TV. They love real history told plainly and vividly.
+FORMAT: a documentary narrated to the viewer in the SECOND PERSON at key moments ("It is November 1846. You are...")
+mixed with clear third-person history. Calm, warm, confident narrator voice. Short spoken sentences. Past or present tense, consistent.
+ACCURACY (red lines): only well documented facts (dates, places, numbers, distances, prices, temperatures).
+Strict chronology: every real event in its true order and season. Never invent a named person, officer or quote;
+if unsure, stay general ("a rescuer", "one survivor later wrote"). Same number said twice must match.
+No gore in detail, respectful about death, no hate symbols, no politics of today. Numbers written as words for the voice."""
+
+OUTLINE = STYLE_RULES + """
+TASK: plan a {minutes}-minute documentary (about {words} words) on the topic. 8 to 12 chapters in true chronological order.
+Opening chapter starts with a 2-3 sentence second-person hook that drops the viewer into the most dramatic moment.
+Return JSON: {{"title": "50-70 chars, curiosity, plain words a 60-year-old would click",
+"title_alt": "a different title for A/B", "thumb_hook": "2-4 WORDS for the thumbnail",
+"description": "3 short paragraphs (hook, what you will see, question for comments)", "tags": ["15-20 tags"],
+"pinned_comment": "one question", "sources": ["4-6 real well-known books or archives: author - title (year)"],
+"chapters": [{{"title": "...", "sub": "Place, Month Year", "summary": "what happens, key facts with dates", "words": 300}}]}}"""
+
+CHAPTER = STYLE_RULES + """
+TASK: write chapter {n} of {total} of the documentary "{title}". Chapter: "{ctitle}" ({csub}). Plan: {summary}
+Previous chapter ended with: "{prev}". Write about {words} words, split into beats. Each beat = 1-3 sentences (10-35 words).
+{extra}
+For EVERY beat also write "scene": a concrete visual description for an illustrator of exactly what is on screen during that sentence:
+place, period-correct clothing, objects, weather, light, action, camera distance (wide / medium / close detail).
+People are always seen from behind, in silhouette, far away, or with faces hidden by hoods/scarves/shadow. Never a visible face.
+Never modern objects. Never text or signs in the image. Vary the scenes: wide landscapes, close details (hands, tools, food, boots,
+fire, maps on a table), groups, single figures, interiors. Two beats in a row must not show the same picture.
+"weather": one of blizzard, snow, calm, night, indoor, thaw (true season of that moment).
+Return JSON: {{"beats": [{{"text": "...", "scene": "...", "weather": "snow"}}]}}"""
+
+FACTCHECK = """You are a strict but fair history fact-checker for a documentary. Numbered narration lines follow.
+Report ONLY clear factual errors: a wrong date/place/number/distance/price/temperature, an event out of true chronological order,
+an internal contradiction, a named person with the wrong role/place/time or who did not exist, an invented quote, an anachronism.
+Do NOT report style, wording, tone, vagueness, or lines that are already correct or safely general. Do not rephrase correct lines.
+For each real error give a corrected replacement for the WHOLE line (same length, numbers as words) that is safely true
+(prefer general over guessing). Return JSON: {"issues": [{"line": 12, "problem": "...", "fix": "full corrected line"}]}
+Empty list if none."""
+
+
+def pick_topic():
+    hist = jload(os.path.join(DATA, "history.json"), [])
+    done = {h["topic"].lower() for h in hist}
+    topics = jload(os.path.join(DATA, "topics.json")) or jload(os.path.join(ROOT, "topics.json"), [])
+    for t in topics:
+        if t["topic"].lower() not in done:
+            return t
+    sys.exit("HATA: islenmemis konu kalmadi (topics.json)")
+
+
+def words(s):
+    return len(s.split())
+
+
+def fact_check(beats):
+    """En fazla 5 tur. Her duzeltme 'daha guvenli' metindir; son turun duzeltmeleri de uygulanir ve kabul edilir
+    (denetci kendi duzelttigi satirlari tekrar tekrar degistirip donmesin diye ayni satir en fazla 2 kez degisir)."""
+    log_, touched = [], {}
+    for rnd in range(1, 6):
+        issues_all = []
+        for start in range(0, len(beats), 60):  # uzun metin parca parca denetlenir
+            chunk = "\n".join(f"{i}: {beats[i]['text']}" for i in range(start, min(len(beats), start + 60)))
+            res = gemini(FACTCHECK, chunk, temperature=0.1).get("issues", [])
+            for x in res:
+                if isinstance(x, dict) and isinstance(x.get("line"), int) and 0 <= x["line"] < len(beats) and str(x.get("fix", "")).strip():
+                    fix = " ".join(str(x["fix"]).split())
+                    if fix != beats[x["line"]]["text"] and touched.get(x["line"], 0) < 2:
+                        issues_all.append((x["line"], x.get("problem", ""), fix))
+        log(f"tarih denetimi tur {rnd}: {len(issues_all)} duzeltme")
+        for i, prob, fix in issues_all:
+            log(f"  satir {i}: {str(prob)[:140]}")
+            log_.append({"round": rnd, "line": i, "problem": prob, "old": beats[i]["text"], "new": fix})
+            beats[i]["text"] = fix
+            touched[i] = touched.get(i, 0) + 1
+        if not issues_all:
+            return log_
+    log("tarih denetimi 5 turda tamamen durulmadi; son duzeltmeler uygulandi")
+    return log_
+
+
+def make(job):
+    path = os.path.join(job, "story.json")
+    if os.path.exists(path):
+        return jload(path)
+    t = pick_topic()
+    minutes = int(E("TARGET_MIN") or 20)
+    log("konu:", t["topic"], f"({minutes} dk)")
+    plan = gemini(OUTLINE.format(minutes=minutes, words=minutes * WPM), f"Topic: {t['topic']}\n{t.get('hint', '')}")
+    chs = plan["chapters"]
+    tw = sum(max(150, int(c.get("words", 300))) for c in chs)
+    scale = minutes * WPM / tw
+    beats, prev = [], "(start of the video)"
+    for n, c in enumerate(chs, 1):
+        extra = []
+        if n == 1:
+            extra.append("Start with the second-person hook. Within the first 30 seconds promise what the viewer will see.")
+        if n == max(2, round(len(chs) * 0.4)):
+            extra.append("Include one beat that asks the viewer a simple question to answer in the comments.")
+        if n == len(chs):
+            extra.append("Near the end include one beat: if you have stayed this far, leave a like and subscribe for more true stories "
+                         "(never use the word kill). End with a quiet reflective line that echoes the opening.")
+        cw = int(max(150, int(c.get("words", 300))) * scale)
+        out = gemini(CHAPTER.format(n=n, total=len(chs), title=plan["title"], ctitle=c["title"], csub=c.get("sub", ""),
+                                    summary=c.get("summary", ""), prev=prev, words=cw, extra=" ".join(extra)), "Write it now.")
+        bs = [b for b in out.get("beats", []) if str(b.get("text", "")).strip() and str(b.get("scene", "")).strip()]
+        if not bs:
+            raise RuntimeError(f"bolum {n} bos geldi")
+        for j, b in enumerate(bs):
+            b["text"] = " ".join(b["text"].split())
+            b["weather"] = b.get("weather") if b.get("weather") in ("blizzard", "snow", "calm", "night", "indoor", "thaw") else "snow"
+            b["chapter"] = n
+            if j == 0:
+                b["card"] = {"title": c["title"], "sub": c.get("sub", "")}
+        beats += bs
+        prev = bs[-1]["text"]
+        log(f"bolum {n}/{len(chs)}: {len(bs)} beat, {sum(words(b['text']) for b in bs)} kelime")
+    fc = fact_check(beats)
+    total = sum(words(b["text"]) for b in beats)
+    if total < minutes * WPM * 0.7:
+        raise RuntimeError(f"metin cok kisa ({total} kelime)")
+    if " kill" in " " + " ".join(b["text"].lower() for b in beats[-6:]):
+        raise RuntimeError("CTA'da yasak kelime")
+    story = {k: plan.get(k) for k in ("title", "title_alt", "thumb_hook", "description", "tags", "pinned_comment", "sources")}
+    story.update(topic=t["topic"], beats=beats, fact_check=fc, words=total, chapters=[{"title": c["title"], "sub": c.get("sub", "")} for c in chs])
+    jsave(path, story)
+    log(f"senaryo hazir: {story['title']} · {len(beats)} beat · {total} kelime (~{total / WPM:.1f} dk)")
+    return story
+
+
+if __name__ == "__main__":
+    make(sys.argv[1])

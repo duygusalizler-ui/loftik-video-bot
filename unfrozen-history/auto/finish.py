@@ -1,0 +1,149 @@
+"""Bitirme: ses miksi (anlatim + tek parca CC-BY muzik ducking + ruzgar) -> final.mp4 (-14 LUFS), kapak, altyazi, YouTube metni.
+Cikti: <is>/final.mp4, thumbnail.jpg, subtitles_en.srt, meta.json, youtube.txt"""
+import json, os, random, re, subprocess, sys, urllib.request
+from common import DATA, E, jload, jsave, log
+
+TRACKS = ["Winter Reflections", "Long Note Four", "Frozen Star", "Lost Frontier", "Eternal Hope", "Heartwarming", "Sad Trio"]
+
+
+def run(*a):
+    subprocess.run(list(a), check=True)
+
+
+def dur(p):
+    return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", p], capture_output=True, text=True).stdout)
+
+
+def music(job, seed):
+    hist = jload(os.path.join(DATA, "music.json"), [])
+    pool = [t for t in TRACKS if t not in hist[-2:]] or TRACKS
+    for name in random.Random(seed).sample(pool, len(pool)):
+        dst = os.path.join(job, "music.mp3")
+        try:
+            urllib.request.urlretrieve("https://incompetech.com/music/royalty-free/mp3-royaltyfree/" + name.replace(" ", "%20") + ".mp3", dst)
+            if os.path.getsize(dst) > 200000:
+                jsave(os.path.join(DATA, "music.json"), (hist + [name])[-10:])
+                return dst, name
+        except Exception as e:
+            log("muzik indirilemedi:", name, e)
+    return None, None
+
+
+def ts(t):
+    ms = int(round(t * 1000)); h, ms = divmod(ms, 3600000); m, ms = divmod(ms, 60000); s, ms = divmod(ms, 1000)
+    return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+
+
+def srt(beats, ranges):
+    out, k = [], 1
+    for b, (t0, t1) in zip(beats, ranges):
+        words = b["text"].split()
+        groups, cur = [], []
+        for w in words:
+            cur.append(w)
+            if len(" ".join(cur)) > 70 or re.search(r"[.!?;:]$", w):
+                groups.append(cur); cur = []
+        if cur:
+            groups.append(cur)
+        n = sum(len(g) for g in groups) or 1
+        t = t0
+        span = max(0.5, t1 - t0 - 0.2)
+        for g in groups:
+            d = span * len(g) / n
+            txt = " ".join(g)
+            if len(txt) > 42:
+                sp = txt.rfind(" ", 0, len(txt) // 2 + 6)
+                txt = txt[:sp] + "\n" + txt[sp + 1:] if sp > 0 else txt
+            out.append(f"{k}\n{ts(t)} --> {ts(t + d)}\n{txt}\n"); k += 1; t += d
+    return "\n".join(out)
+
+
+def thumbnail(job, story):
+    """Kapak: ozel sahne (Cloudflare) + buyuk yazi. Uretilemezse ilk gorselden."""
+    from PIL import Image, ImageDraw, ImageFont, ImageFilter
+    import images
+    p = os.path.join(job, "thumb_bg.jpg")
+    if not os.path.exists(p):
+        try:
+            images.cf(images.STYLE + "dramatic close cinematic shot for a documentary thumbnail, " + story["beats"][0]["scene"]
+                      + ", strong contrast, subject on the right third, empty dark space on the left", p, 1344, 768)
+            images.soften_faces(p)
+        except Exception as e:
+            log("kapak gorseli uretilemedi, ilk sahne kullaniliyor:", e)
+            p = os.path.join(job, "img", "b000.jpg")
+    im = Image.open(p).convert("RGB").resize((1280, 720))
+    dark = Image.new("RGB", im.size, (5, 10, 18))
+    mask = Image.linear_gradient("L").rotate(90).resize(im.size)  # soldan saga koyuluk
+    im = Image.composite(im, dark, mask.point(lambda v: min(255, int(v * 1.6))))
+    d = ImageDraw.Draw(im)
+    words = (story.get("thumb_hook") or story["title"]).upper().split()
+    lines, cur = [], ""
+    f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 120)
+    for w in words:
+        t = (cur + " " + w).strip()
+        if d.textlength(t, font=f) > 640 and cur:
+            lines.append(cur); cur = w
+        else:
+            cur = t
+    lines.append(cur)
+    size = 120 if len(lines) <= 3 else 96
+    f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", size)
+    y = 360 - len(lines) * size * 0.55
+    for i, ln in enumerate(lines):
+        col = (255, 196, 64) if i == len(lines) - 1 else (245, 248, 252)
+        d.text((60, y), ln, font=f, fill=col, stroke_width=8, stroke_fill=(5, 8, 14))
+        y += size * 1.08
+    out = os.path.join(job, "thumbnail.jpg")
+    im.save(out, quality=92)
+    return out
+
+
+def make(job, story, timing):
+    final = os.path.join(job, "final.mp4")
+    beats, ranges = story["beats"], timing["beats"]
+    if not os.path.exists(final):
+        video, voice = os.path.join(job, "video.mp4"), os.path.join(job, "voice.wav")
+        T = dur(video)
+        mus, name = music(job, story["title"])
+        story["_music"] = name
+        wind = f"anoisesrc=color=brown:amplitude=0.5:seed=7:duration={T:.2f}"
+        if mus:
+            flt = (f"[2:a]lowpass=f=650,highpass=f=60,tremolo=f=0.15:d=0.6,volume=0.18[w];"
+                   f"[3:a]aloop=loop=-1:size=2e9,atrim=0:{T:.2f},asetpts=N/SR/TB,volume=-17dB,afade=t=in:d=2,afade=t=out:st={T - 4:.2f}:d=4[m];"
+                   f"[1:a]apad=whole_dur={T:.2f},asplit=2[v][sc];[m][sc]sidechaincompress=threshold=0.03:ratio=4:attack=20:release=400[md];"
+                   f"[v][w][md]amix=inputs=3:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[a]")
+            ins = ["-i", video, "-i", voice, "-f", "lavfi", "-i", wind, "-i", mus]
+        else:
+            flt = (f"[2:a]lowpass=f=650,highpass=f=60,tremolo=f=0.15:d=0.6,volume=0.18[w];[1:a]apad=whole_dur={T:.2f}[v];"
+                   f"[v][w]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[a]")
+            ins = ["-i", video, "-i", voice, "-f", "lavfi", "-i", wind]
+        run("ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", flt, "-map", "0:v", "-map", "[a]", "-c:v", "copy",
+            "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", final)
+        jsave(os.path.join(job, "story.json"), story)
+    open(os.path.join(job, "subtitles_en.srt"), "w", encoding="utf-8").write(srt(beats, ranges))
+    thumb = thumbnail(job, story)
+    chapters = []
+    for b, (t0, _) in zip(beats, ranges):
+        if b.get("card"):
+            t = 0 if not chapters else t0
+            chapters.append(f"{int(t // 60)}:{int(t % 60):02d} {b['card']['title']}")
+    desc = [story.get("description", "").strip(), "", "Chapters", *chapters, "", "Sources", *[f"- {s}" for s in story.get("sources", [])], "",
+            "Illustrations are AI-generated reconstructions based on historical records; the events, places and dates are real. "
+            "Narration uses a synthetic voice."]
+    if story.get("_music"):
+        desc += ["", f"Music: \"{story['_music']}\" by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0",
+                 "https://creativecommons.org/licenses/by/4.0/"]
+    meta = {"title": story["title"][:100], "title_alt": story.get("title_alt", ""), "description": "\n".join(desc)[:4900],
+            "tags": story.get("tags", [])[:30], "pinned_comment": story.get("pinned_comment", ""), "thumbnail": thumb,
+            "srt": os.path.join(job, "subtitles_en.srt"), "video": final, "minutes": round(dur(final) / 60, 1)}
+    jsave(os.path.join(job, "meta.json"), meta)
+    open(os.path.join(job, "youtube.txt"), "w", encoding="utf-8").write(
+        f"TITLE: {meta['title']}\nTITLE B: {meta['title_alt']}\n\n{meta['description']}\n\nTAGS: {', '.join(meta['tags'])}\n\n"
+        f"PINNED COMMENT: {meta['pinned_comment']}\n")
+    log(f"bitti: {meta['minutes']} dk, {final}")
+    return meta
+
+
+if __name__ == "__main__":
+    j = sys.argv[1]
+    make(j, jload(os.path.join(j, "story.json")), jload(os.path.join(j, "timing.json")))
