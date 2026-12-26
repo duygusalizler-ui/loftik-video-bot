@@ -36,6 +36,12 @@ def main(force=False):
         import render as R, finish as F, upload as U
         R.make(job, st, tm)
         meta = F.make(job, st, tm)
+        if (E("FACEBOOK") or "yes") != "no":
+            try:
+                import facebook as FB
+                FB.make(job, st, tm, meta)
+            except Exception as e:
+                log("facebook surumu atlandi:", e)
         up = U.make(job, meta)
     except I.QuotaDone:
         log("gorsel kotasi bitti; yarin devam"); return 75
@@ -52,8 +58,10 @@ def main(force=False):
     jsave(os.path.join(DATA, "history.json"), hist)
     open(os.path.join(job, "DONE"), "w").write("ok")
     # disk: yuklendiyse buyuk dosyalari sil (meta, metin, kapak kalir)
+    # final.mp4 ve facebook_reel.mp4 elle Facebook'a yuklenecegi icin kalir
     if up and (E("KEEP_FILES") or "no") != "yes":
-        for f in glob.glob(os.path.join(job, "*.mp4")) + glob.glob(os.path.join(job, "voice*")) + glob.glob(os.path.join(job, "img", "*_d.png")):
+        keep = {"final.mp4", "facebook_reel.mp4"} if (E("FACEBOOK") or "yes") != "no" else set()
+        for f in [x for x in glob.glob(os.path.join(job, "*.mp4")) if os.path.basename(x) not in keep] + glob.glob(os.path.join(job, "voice*")) + glob.glob(os.path.join(job, "img", "*_d.png")):
             try:
                 os.remove(f) if os.path.isfile(f) else None
             except Exception:
