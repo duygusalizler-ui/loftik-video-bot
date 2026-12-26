@@ -224,10 +224,11 @@
     9314167,
     35481318,
     30744141,
-    39995025
+    39995025,
+    32544547,
+    10838973
   ],
   "themes": [
-    "paws",
     "puppy_to_senior",
     "walks",
     "owner_love",
@@ -246,7 +247,8 @@
     "everyday_moments",
     "senior_dog",
     "paws",
-    "puppy_to_senior"
+    "puppy_to_senior",
+    "walks"
   ],
   "runs": [
     {
@@ -1156,6 +1158,14 @@
       "stock": [
         "https://www.pexels.com/video/dog-shakes-hands-through-fence-interaction-30744141/",
         "https://www.pexels.com/video/adorable-golden-retriever-puppy-indoors-39995025/"
+      ]
+    },
+    {
+      "at": "20261226_192907",
+      "theme": "walks",
+      "stock": [
+        "https://www.pexels.com/video/woman-running-through-grassy-field-at-sunset-32544547/",
+        "https://www.pexels.com/video/dog-walking-on-road-10838973/"
       ]
     }
   ]
