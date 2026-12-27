@@ -31,14 +31,14 @@ Falling snowflakes, film grain, a soft vignette, a frosty icy border and title t
 HARD = {"text", "anatomy", "face", "modern", "era", "glitch"}
 
 
-def vision(img_path, prompt):
+def vision(img_path, prompt, models=None):
     acc, tok = E("CF_ACCOUNT_ID"), E("CF_API_TOKEN")
     b64 = base64.b64encode(open(img_path, "rb").read()).decode()
     body = {"messages": [{"role": "user", "content": [{"type": "text", "text": prompt},
                                                        {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + b64}}]}],
             "max_tokens": 300, "temperature": 0.1}
     last = None
-    for m in MODELS:
+    for m in (models or MODELS):
         try:
             req = urllib.request.Request(f"https://api.cloudflare.com/client/v4/accounts/{acc}/ai/run/{m}", json.dumps(body).encode(),
                                          {"Authorization": f"Bearer {tok}", "Content-Type": "application/json"})
@@ -70,11 +70,47 @@ def same(a, b):
 
 
 
-def hard(res):
-    """Engelleyen sorunlar (mismatch haric). Eski bicim (ok/problems) da desteklenir."""
-    if "defects" in res:
-        return [f"{d.get('type')}: {d.get('detail', '')}" for d in res.get("defects", []) if isinstance(d, dict) and d.get("type") in HARD]
-    return [] if res.get("ok", True) else [str(p) for p in res.get("problems", []) if "match" not in str(p).lower()]
+NOISE = re.compile(r"\bno (visible )?(text|face|faces|defect)|not visible|is not present|none visible|from the back|from behind|seen from behind|"
+                   r"silhouette|partially|side of (his|her|the) face|only a hand|\bhand\b.*no face|digital illustration|computer.generated|"
+                   r"painting|illustration rather|not a (film|photo)|lower-left corner|title text|frost|snow", re.I)
+CONFIRM = """Look carefully at this image from a documentary about {period}. Question: {q}
+Answer strictly. Return ONLY JSON: {{"yes": true or false}}"""
+QUESTIONS = {
+    "text": "Are there clearly readable letters, words, numbers, a logo, signature or watermark painted inside the picture itself (not counting a title caption overlaid in the lower-left corner)?",
+    "anatomy": "Is there a clearly deformed body part (extra or missing fingers, melted or twisted hands, broken limbs, a distorted animal) that a viewer would notice?",
+    "face": "Is there a large, clearly detailed human face seen from the FRONT that fills a noticeable part of the picture? (Faces seen from behind, in profile at a distance, in shadow, hidden by hoods, or tiny figures do NOT count.)",
+    "modern": "Is there an object that clearly could not exist in {period} (a car, phone, plastic item, power lines, modern clothing)? Pocket watches, lanterns, compasses, wooden or steam ships, wool coats are period-correct.",
+    "era": "Do the people, clothing, weapons or ships clearly belong to a completely different era (for example Vikings, knights, WWII soldiers, a modern steel cruise liner) than {period}?",
+    "glitch": "Is there an obvious rendering glitch: warped or smeared areas, doubled objects, torn image parts, or empty black/blank patches?",
+}
+
+
+def confirm(img, typ, period):
+    """Ikinci gorus: baska bir model ayni hatayi evet/hayir olarak dogrular. Iki model de 'var' derse hata sayilir."""
+    q = QUESTIONS.get(typ)
+    if not q:
+        return True
+    r = vision(img, CONFIRM.format(period=period or "the story's period", q=q.format(period=period or "the story's period")),
+               models=list(reversed(MODELS)))
+    return bool(r.get("yes", False)) if "yes" in r else False
+
+
+def hard(res, img=None, period=""):
+    """Engelleyen sorunlar (mismatch haric). Bariz yanlis alarmlar elenir; img verilirse her sorun ikinci modelle dogrulanir."""
+    if "defects" not in res:
+        return [] if res.get("ok", True) else [str(p) for p in res.get("problems", []) if "match" not in str(p).lower()]
+    out, seen = [], set()
+    for d in res.get("defects", []):
+        if not isinstance(d, dict) or d.get("type") not in HARD or d["type"] in seen:
+            continue
+        detail = str(d.get("detail", ""))
+        if NOISE.search(detail) and d["type"] in ("text", "face", "modern", "era"):
+            continue
+        if img and not confirm(img, d["type"], period):
+            continue
+        seen.add(d["type"])
+        out.append(f"{d['type']}: {detail}")
+    return out
 
 
 def soft(res):
@@ -112,8 +148,9 @@ def scenes(job, story):
             prev = os.path.join(d, f"b{i - 1:03d}.jpg")
             if i > 0 and os.path.exists(prev) and same(prev, img):
                 probs.append("duplicate: almost identical to the previous scene")
-            res = vision(img, ASK.format(scene=b["scene"][:600], period=period(job, story)))
-            probs += hard(res)
+            per = period(job, story)
+            res = vision(img, ASK.format(scene=b["scene"][:600], period=per))
+            probs += hard(res, img, per)
             rec["warnings"] = soft(res)
             if not probs or rec["tries"] >= 2:
                 break
@@ -187,8 +224,10 @@ def gate(job, story, timing, video, rnd, only=None):
         if "subscribe" not in b["text"].lower():  # CTA yazisi bilerek ekranda
             frac = 0.9 if b.get("card") else 0.55
             t = max(t0 + (t1 - t0) * frac, 5.0 if i == 0 else 0)
-            res = vision(frame(video, min(t, t1 - 0.1), os.path.join(fdir, f"f{i:03d}.jpg")), ASK_FRAME.format(scene=b["scene"][:600], period=period(job, story)))
-            probs += hard(res)
+            per = period(job, story)
+            fimg = frame(video, min(t, t1 - 0.1), os.path.join(fdir, f"f{i:03d}.jpg"))
+            res = vision(fimg, ASK_FRAME.format(scene=b["scene"][:600], period=per))
+            probs += hard(res, fimg, per)
             warn = soft(res)
         else:
             warn = []
