@@ -2,7 +2,7 @@
 Kota dolarsa ertesi gun (UTC) kaldigi yerden devam eder. Yuz gorunurse yumusatilir; kenardaki imza/yazi icin %3 kirpilir.
 Cikti: <is>/img/bNNN.jpg"""
 import base64, json, os, subprocess, sys, time
-from common import CH, E, QuotaWait, jload, log
+from common import CH, E, QuotaWait, gemini, jload, jsave, log
 
 STYLE = ("dark cinematic matte painting, limited palette of icy blue, steel grey and white, with a single warm glowing "
          "ember-orange light source when it fits the scene, painterly brushwork, moody chiaroscuro, historically accurate, "
@@ -44,25 +44,45 @@ def cf(prompt, out, w=1344, h=768):
 
 
 def soften_faces(path):
-    """Yuz gorunmesin: algilanan yuzleri cevredeki renkle yumusatir (kanal kurali: yuzsuz insanlar)."""
+    """Kenardaki imza/yazi ihtimaline karsi %3 kirpma. (Eski yuz bulaniklastirma kaldirildi: yanlis yerleri gri kare yapiyordu;
+    gorunen yuz artik kalite kontrol ajaninin isi: yuz gorunen sahne yeniden uretilir.)"""
     import cv2
     im = cv2.imread(path)
-    g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)
-    try:
-        cas = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
-        faces = cas.detectMultiScale(g, 1.1, 6, minSize=(28, 28))
-    except AttributeError:  # opencv 5'te klasik yuz bulucu yok (requirements opencv<5 sabitler)
-        faces = []
-    h, w = g.shape
-    # kenar kirpma (imza/yazi) -> tekrar boyutlandir
+    h, w = im.shape[:2]
     m = int(min(h, w) * 0.03)
-    for (x, y, fw, fh) in faces:
-        x0, y0, x1, y1 = max(0, x - fw // 5), max(0, y - fh // 5), min(w, x + fw * 6 // 5), min(h, y + fh * 6 // 5)
-        roi = im[y0:y1, x0:x1]
-        im[y0:y1, x0:x1] = cv2.GaussianBlur(roi, (0, 0), max(6, fw / 5))
     im = cv2.resize(im[m:h - m, m:w - m], (w, h), interpolation=cv2.INTER_CUBIC)
     cv2.imwrite(path, im, [cv2.IMWRITE_JPEG_QUALITY, 94])
-    return len(faces)
+    return 0
+
+
+BIBLE = """You are the art director of a documentary. From the title, verified facts and sample scenes, write the VISUAL IDENTITY that every
+illustration of this video must follow, in one compact English paragraph (max 90 words): exact period and year range, exact place and
+landscape, the exact vehicles/ships/buildings of the story with their real look (e.g. "wooden three-masted barquentine with one funnel"),
+clothing and equipment of the people, and a short "never show:" list of things from other eras or places that must not appear.
+Return ONLY JSON: {"bible": "...", "period": "short period + place, e.g. 1914-1916 Antarctica and South Georgia"}"""
+
+
+def bible(job, story):
+    """Videonun gorsel kimligi (donem, yer, araclar, kiyafet, asla gosterme listesi). Bir kez uretilir, her sahneye eklenir."""
+    p = os.path.join(job, "visual_bible.json")
+    b = jload(p)
+    if b:
+        return b
+    try:
+        facts = "\n".join(f"- {f}" for f in (story.get("facts") or [])[:30])
+        scenes = "\n".join(f"- {x['scene'][:160]}" for x in story["beats"][::max(1, len(story["beats"]) // 12)][:12])
+        b = gemini(BIBLE, f"TITLE: {story.get('title')}\nTOPIC: {story.get('topic')}\nFACTS:\n{facts}\nSAMPLE SCENES:\n{scenes}", temperature=0.2)
+        b = {"bible": str(b.get("bible", ""))[:700], "period": str(b.get("period", ""))[:120]}
+    except Exception as e:
+        log("gorsel kimlik uretilemedi:", str(e)[:150]); b = {"bible": "", "period": ""}
+    jsave(p, b)
+    log("gorsel kimlik:", b["period"])
+    return b
+
+
+def prompt_for(job, story, b):
+    vb = bible(job, story)["bible"]
+    return STYLE + (f"[Visual identity: {vb}] " if vb else "") + b["scene"] + ", " + WEATHER.get(b.get("weather"), "") + PERIOD
 
 
 def make(job, story):
@@ -72,7 +92,7 @@ def make(job, story):
     log(f"gorseller: {len(beats) - len(todo)}/{len(beats)} hazir, {len(todo)} uretilecek")
     for n, i in enumerate(todo):
         b = beats[i]
-        prompt = STYLE + b["scene"] + ", " + WEATHER.get(b.get("weather"), "") + PERIOD
+        prompt = prompt_for(job, story, b)
         out = os.path.join(d, f"b{i:03d}.jpg")
         for a in range(4):
             try:

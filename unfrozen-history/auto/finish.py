@@ -65,7 +65,8 @@ def thumbnail(job, story):
     p = os.path.join(job, "thumb_bg.jpg")
     if not os.path.exists(p):
         try:
-            images.cf(images.STYLE + "dramatic close cinematic shot for a documentary thumbnail, " + story["beats"][0]["scene"]
+            vb = images.bible(job, story).get("bible", "")
+            images.cf(images.STYLE + (f"[Visual identity: {vb}] " if vb else "") + "dramatic close cinematic shot for a documentary thumbnail, " + story["beats"][0]["scene"]
                       + ", strong contrast, subject on the right third, empty dark space on the left", p, 1344, 768)
             images.soften_faces(p)
         except Exception as e:
@@ -107,16 +108,29 @@ def make(job, story, timing):
         mus, name = music(job, story["title"])
         story["_music"] = name
         wind = f"anoisesrc=color=brown:amplitude=0.5:seed=7:duration={T:.2f}"
+        try:
+            import sfx
+            fx = sfx.make(job, story, timing, T)
+        except Exception as e:
+            log("ses efektleri atlandi:", str(e)[:200]); fx = None
+        ins = ["-i", video, "-i", voice, "-f", "lavfi", "-i", wind]
+        flt = f"[2:a]lowpass=f=650,highpass=f=60,tremolo=f=0.15:d=0.6,volume={0.10 if fx else 0.18}[w];"
+        mix = ["[v]", "[w]"]
         if mus:
-            flt = (f"[2:a]lowpass=f=650,highpass=f=60,tremolo=f=0.15:d=0.6,volume=0.18[w];"
-                   f"[3:a]aloop=loop=-1:size=2e9,atrim=0:{T:.2f},asetpts=N/SR/TB,volume=-17dB,afade=t=in:d=2,afade=t=out:st={T - 4:.2f}:d=4[m];"
-                   f"[1:a]apad=whole_dur={T:.2f},asplit=2[v][sc];[m][sc]sidechaincompress=threshold=0.03:ratio=4:attack=20:release=400[md];"
-                   f"[v][w][md]amix=inputs=3:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[a]")
-            ins = ["-i", video, "-i", voice, "-f", "lavfi", "-i", wind, "-i", mus]
+            ins += ["-i", mus]
+            flt += (f"[3:a]aloop=loop=-1:size=2e9,atrim=0:{T:.2f},asetpts=N/SR/TB,volume=-17dB,afade=t=in:d=2,afade=t=out:st={T - 4:.2f}:d=4[m];"
+                    f"[1:a]apad=whole_dur={T:.2f},asplit=3[v][sc][sc2];[m][sc]sidechaincompress=threshold=0.03:ratio=4:attack=20:release=400[md];")
+            mix.append("[md]")
         else:
-            flt = (f"[2:a]lowpass=f=650,highpass=f=60,tremolo=f=0.15:d=0.6,volume=0.18[w];[1:a]apad=whole_dur={T:.2f}[v];"
-                   f"[v][w]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[a]")
-            ins = ["-i", video, "-i", voice, "-f", "lavfi", "-i", wind]
+            flt += f"[1:a]apad=whole_dur={T:.2f},asplit=2[v][sc2];"
+        if fx:
+            ins += ["-i", fx]
+            flt += (f"[{4 if mus else 3}:a]apad=whole_dur={T:.2f},atrim=0:{T:.2f}[fx0];"
+                    f"[fx0][sc2]sidechaincompress=threshold=0.05:ratio=2.5:attack=30:release=500[fx];")
+            mix.append("[fx]")
+        else:
+            flt += "[sc2]anullsink;"
+        flt += f"{''.join(mix)}amix=inputs={len(mix)}:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[a]"
         run("ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", flt, "-map", "0:v", "-map", "[a]", "-c:v", "copy",
             "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", final)
         jsave(os.path.join(job, "story.json"), story)

@@ -16,17 +16,19 @@ TYPES = """Defect types:
 - "anatomy": deformed or extra hands, fingers, arms, legs; melted, stretched or broken bodies; distorted animals
 - "face": a clearly visible, recognisable human face seen from the front (backs, silhouettes, hoods, shadowed or tiny distant figures are fine)
 - "modern": an object that clearly does not belong to the period (car, phone, plastic, power lines, modern clothes)
+- "era": people, clothing, weapons, ships or buildings clearly from a different era or place than the story's period
+  (for example Vikings, knights or WWII soldiers in a 1915 story, a steel liner instead of a wooden sailing ship)
 - "glitch": warped, smeared, torn or doubled areas, broken objects, empty black or blank areas
 - "mismatch": ONLY if the main subject is completely different from the description (for example a ship instead of a wagon train).
   Missing small details, different camera angle, weather or number of people are NOT a mismatch.
 Report only defects that are clearly visible. If nothing is clearly wrong return an empty list.
 Return ONLY JSON: {{"defects": [{{"type": "text", "detail": "short description"}}]}}"""
-ASK = """You inspect images for a TV documentary. The image should show: "{scene}".
+ASK = """You inspect images for a TV documentary. Story period and place: {period}. The image should show: "{scene}".
 """ + TYPES
-ASK_FRAME = """You inspect a frame of a finished TV documentary. It should show: "{scene}".
+ASK_FRAME = """You inspect a frame of a finished TV documentary. Story period and place: {period}. It should show: "{scene}".
 Falling snowflakes, film grain, a soft vignette, a frosty icy border and title text in the lower-left corner are intentional: ignore them.
 """ + TYPES
-HARD = {"text", "anatomy", "face", "modern", "glitch"}
+HARD = {"text", "anatomy", "face", "modern", "era", "glitch"}
 
 
 def vision(img_path, prompt):
@@ -79,11 +81,16 @@ def soft(res):
     return [f"mismatch: {d.get('detail', '')}" for d in res.get("defects", []) if isinstance(d, dict) and d.get("type") == "mismatch"]
 
 
-def regen(story, i, img, probs):
+def period(job, story):
+    import images
+    return images.bible(job, story).get("period") or story.get("topic", "")
+
+
+def regen(story, i, img, probs, job=None):
     import images
     b = story["beats"][i]
     avoid = (", avoid: " + ", ".join(probs)) if probs else ""
-    images.cf((images.STYLE + b["scene"] + ", " + images.WEATHER.get(b.get("weather"), "") + images.PERIOD + avoid
+    images.cf(((images.prompt_for(job, story, b) if job else images.STYLE + b["scene"]) + avoid
                + ", people seen from behind or as distant silhouettes, clean simple composition, different camera distance")[:2000], img)
     images.soften_faces(img)
 
@@ -105,7 +112,7 @@ def scenes(job, story):
             prev = os.path.join(d, f"b{i - 1:03d}.jpg")
             if i > 0 and os.path.exists(prev) and same(prev, img):
                 probs.append("duplicate: almost identical to the previous scene")
-            res = vision(img, ASK.format(scene=b["scene"][:600]))
+            res = vision(img, ASK.format(scene=b["scene"][:600], period=period(job, story)))
             probs += hard(res)
             rec["warnings"] = soft(res)
             if not probs or rec["tries"] >= 2:
@@ -113,7 +120,7 @@ def scenes(job, story):
             rec["tries"] += 1
             rec["history"].append(probs)
             log(f"kalite: sahne {i} yeniden uretiliyor ({rec['tries']}/2): {'; '.join(probs)[:160]}")
-            regen(story, i, img, probs)
+            regen(story, i, img, probs, job)
             fixed += 1
         rec["done"], rec["final_problems"] = True, probs
         sc[key] = rec
@@ -180,7 +187,7 @@ def gate(job, story, timing, video, rnd, only=None):
         if "subscribe" not in b["text"].lower():  # CTA yazisi bilerek ekranda
             frac = 0.9 if b.get("card") else 0.55
             t = max(t0 + (t1 - t0) * frac, 5.0 if i == 0 else 0)
-            res = vision(frame(video, min(t, t1 - 0.1), os.path.join(fdir, f"f{i:03d}.jpg")), ASK_FRAME.format(scene=b["scene"][:600]))
+            res = vision(frame(video, min(t, t1 - 0.1), os.path.join(fdir, f"f{i:03d}.jpg")), ASK_FRAME.format(scene=b["scene"][:600], period=period(job, story)))
             probs += hard(res)
             warn = soft(res)
         else:
@@ -203,7 +210,7 @@ def fix(job, story, bad, rnd, clean):
     for i in bad:
         img = os.path.join(d, f"b{i:03d}.jpg")
         if rnd < 2:
-            regen(story, i, img, checked.get(str(i), {}).get("problems", []))
+            regen(story, i, img, checked.get(str(i), {}).get("problems", []), job)
         else:
             src = next((k for dist in range(1, n) for k in (i - dist, i + dist) if 0 <= k < n and k in clean), None)
             if src is not None:
