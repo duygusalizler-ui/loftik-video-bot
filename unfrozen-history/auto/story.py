@@ -13,7 +13,7 @@ AUDIENCE: men 55+, USA/UK/Canada, watching on TV. They love real history told pl
 FORMAT: a documentary narrated to the viewer in the SECOND PERSON at key moments ("It is November 1846. You are...")
 mixed with clear third-person history. Calm, warm, confident narrator voice. Short spoken sentences. Past or present tense, consistent.
 ACCURACY (red lines): only well documented facts (dates, places, numbers, distances, prices, temperatures).
-Strict chronology: every real event in its true order and season. Never invent a named person, officer or quote;
+Strict chronology: every real event in its true order and season. Never invent a named person, officer or quote. Never add vehicles, animals, objects or travel that could not be there at that place and season;
 if unsure, stay general ("a rescuer", "one survivor later wrote"). Same number said twice must match.
 No gore in detail, respectful about death, no hate symbols, no politics of today. Numbers written as words for the voice."""
 
@@ -42,7 +42,8 @@ Return JSON: {{"beats": [{{"text": "...", "scene": "...", "weather": "snow"}}]}}
 FACTCHECK = """You are a strict but fair history fact-checker for a documentary. Numbered narration lines follow.
 {facts}
 Report ONLY clear factual errors: a wrong date/place/number/distance/price/temperature, an event out of true chronological order,
-an internal contradiction, a named person with the wrong role/place/time or who did not exist, an invented quote, an anachronism.
+an internal contradiction, a named person with the wrong role/place/time or who did not exist, an invented quote, an anachronism,
+a detail that was physically impossible at that time, place and season (vehicles, animals, objects or travel that could not be there).
 Do NOT report style, wording, tone, vagueness, or lines that are already correct or safely general. Do not rephrase correct lines.
 For each real error give a corrected replacement for the WHOLE line (same length, numbers as words) that is safely true
 (prefer general over guessing). Return JSON: {"issues": [{"line": 12, "problem": "...", "fix": "full corrected line"}]}
