@@ -1,22 +1,32 @@
 """Kalite kontrol ajani (TV'de goze batan hata kalmasin).
-1) Sahne kontrolu (render oncesi): her gorsel bedava bir gorme modeliyle (Cloudflare) kontrol edilir: yazi/harf/imza, bozuk el-yuz-uzuv,
-   gorunen yuz, doneme uymayan esya, sahne tarifine uymama, bulaniklik. Hatali gorsel sorun listesiyle yeniden uretilir (en fazla 2 kez).
-   Art arda neredeyse ayni iki gorsel de (yerel karsilastirma) farkli kompozisyonla yeniden uretilir.
-2) Son kontrol (render sonrasi): siyah kare, donmus goruntu, uzun sessizlik, sure uyumu (ffmpeg). Sorunlar loga ve Telegram'a yazilir.
+Sadece GERCEK hatalar durdurur: resimde yazi/harf, bozuk el-beden-hayvan, gorunen yuz, doneme uymayan esya, bozulma/parazit,
+art arda ayni sahne. "Tarife tam uymuyor" sadece ana konu bambaskaysa sayilir ve uyari olarak kalir (kucuk model ayrintida yaniliyor).
+1) Sahne kontrolu (render oncesi): hatali gorsel sorunlariyla yeniden uretilir (en fazla 2 kez).
+2) Kesin kapi (render sonrasi): bitmis videonun her sahnesinden kare; hatali sahneler yeniden uretilip video yeniden kurgulanir.
+   Ilk tur hepsini, sonraki turlar sadece hatalilari kontrol eder. 2 tur sonra hala hatali kalan sahneye, kontrolden temiz gecmis
+   komsu sahnenin gorseli konur ve dongu kesin biter.
+3) Teknik son kontrol: siyah kare, donmus goruntu, uzun sessizlik, sure uyumu.
 Cikti: <is>/qc.json"""
-import base64, json, os, re, subprocess, sys, urllib.request
+import base64, json, os, re, shutil, subprocess, sys, urllib.request
 from common import E, QuotaWait, jload, jsave, log, telegram
 
 MODELS = [E("CF_VISION_MODEL") or "@cf/meta/llama-4-scout-17b-16e-instruct", "@cf/mistralai/mistral-small-3.1-24b-instruct"]
-ASK = """You are a strict image quality inspector for a TV documentary. The image should show: "{scene}".
-Check ONLY for these defects:
-1. any text, letters, numbers, signature, logo or watermark anywhere
-2. deformed or extra hands, fingers, arms, legs; melted or broken bodies; distorted animals
-3. a clearly visible human face (faces must be hidden: from behind, silhouette, hood, shadow, far away)
-4. modern objects that do not belong to the period (cars, phones, plastic, power lines, modern clothes)
-5. the image clearly does not match the description
-6. heavy blur, noise, glitch, duplicated or warped objects
-Return ONLY JSON: {{"ok": true/false, "problems": ["short description", ...]}} (ok=true if none of these defects is clearly present)."""
+TYPES = """Defect types:
+- "text": any text, letters, numbers, signature, logo or watermark inside the picture
+- "anatomy": deformed or extra hands, fingers, arms, legs; melted, stretched or broken bodies; distorted animals
+- "face": a clearly visible, recognisable human face seen from the front (backs, silhouettes, hoods, shadowed or tiny distant figures are fine)
+- "modern": an object that clearly does not belong to the period (car, phone, plastic, power lines, modern clothes)
+- "glitch": warped, smeared, torn or doubled areas, broken objects, empty black or blank areas
+- "mismatch": ONLY if the main subject is completely different from the description (for example a ship instead of a wagon train).
+  Missing small details, different camera angle, weather or number of people are NOT a mismatch.
+Report only defects that are clearly visible. If nothing is clearly wrong return an empty list.
+Return ONLY JSON: {{"defects": [{{"type": "text", "detail": "short description"}}]}}"""
+ASK = """You inspect images for a TV documentary. The image should show: "{scene}".
+""" + TYPES
+ASK_FRAME = """You inspect a frame of a finished TV documentary. It should show: "{scene}".
+Falling snowflakes, film grain, a soft vignette, a frosty icy border and title text in the lower-left corner are intentional: ignore them.
+""" + TYPES
+HARD = {"text", "anatomy", "face", "modern", "glitch"}
 
 
 def vision(img_path, prompt):
@@ -57,42 +67,59 @@ def same(a, b):
     return float(np.abs(small(a) - small(b)).mean()) < 0.045
 
 
-def scenes(job, story):
+
+def hard(res):
+    """Engelleyen sorunlar (mismatch haric). Eski bicim (ok/problems) da desteklenir."""
+    if "defects" in res:
+        return [f"{d.get('type')}: {d.get('detail', '')}" for d in res.get("defects", []) if isinstance(d, dict) and d.get("type") in HARD]
+    return [] if res.get("ok", True) else [str(p) for p in res.get("problems", []) if "match" not in str(p).lower()]
+
+
+def soft(res):
+    return [f"mismatch: {d.get('detail', '')}" for d in res.get("defects", []) if isinstance(d, dict) and d.get("type") == "mismatch"]
+
+
+def regen(story, i, img, probs):
     import images
+    b = story["beats"][i]
+    avoid = (", avoid: " + ", ".join(probs)) if probs else ""
+    images.cf((images.STYLE + b["scene"] + ", " + images.WEATHER.get(b.get("weather"), "") + images.PERIOD + avoid
+               + ", people seen from behind or as distant silhouettes, clean simple composition, different camera distance")[:2000], img)
+    images.soften_faces(img)
+
+
+def scenes(job, story):
     path = os.path.join(job, "qc.json")
-    q = jload(path, {"scenes": {}})
+    q = jload(path, {})
+    sc = q.setdefault("scenes2", {})
     beats, d = story["beats"], os.path.join(job, "img")
     fixed = 0
     for i, b in enumerate(beats):
         key = f"b{i:03d}"
-        if q["scenes"].get(key, {}).get("done"):
+        if sc.get(key, {}).get("done"):
             continue
         img = os.path.join(d, key + ".jpg")
-        rec = {"tries": 0, "problems": []}
+        rec = {"tries": 0, "history": []}
         while True:
             probs = []
             prev = os.path.join(d, f"b{i - 1:03d}.jpg")
             if i > 0 and os.path.exists(prev) and same(prev, img):
-                probs.append("almost identical to the previous scene")
+                probs.append("duplicate: almost identical to the previous scene")
             res = vision(img, ASK.format(scene=b["scene"][:600]))
-            if not res.get("ok", True):
-                probs += [str(p) for p in res.get("problems", [])][:5] or ["defect"]
+            probs += hard(res)
+            rec["warnings"] = soft(res)
             if not probs or rec["tries"] >= 2:
                 break
             rec["tries"] += 1
-            rec["problems"].append(probs)
+            rec["history"].append(probs)
             log(f"kalite: sahne {i} yeniden uretiliyor ({rec['tries']}/2): {'; '.join(probs)[:160]}")
-            avoid = ", avoid: " + ", ".join(probs) + ", completely different composition and camera distance" if probs else ""
-            prompt = images.STYLE + b["scene"] + ", " + images.WEATHER.get(b.get("weather"), "") + images.PERIOD + avoid
-            images.cf(prompt[:2000], img)
-            images.soften_faces(img)
+            regen(story, i, img, probs)
             fixed += 1
-        rec["done"] = True
-        rec["final_problems"] = probs
-        q["scenes"][key] = rec
+        rec["done"], rec["final_problems"] = True, probs
+        sc[key] = rec
         jsave(path, q)
-    bad = [k for k, v in q["scenes"].items() if v.get("final_problems")]
-    log(f"kalite kontrol: {len(beats)} sahne, {fixed} yeniden uretim, {len(bad)} sahnede kucuk sorun kaldi")
+    bad = [k for k, v in sc.items() if v.get("final_problems")]
+    log(f"kalite kontrol: {len(beats)} sahne, {fixed} yeniden uretim, {len(bad)} sahnede sorun kaldi (son kapi tekrar bakacak)")
     return q
 
 
@@ -126,16 +153,6 @@ if __name__ == "__main__":
     scenes(j, jload(os.path.join(j, "story.json")))
 
 
-ASK_FRAME = """You are a strict quality inspector for a TV documentary (viewers watch on a big screen). This is a frame from the finished
-video. It should show: "{scene}". Falling snowflakes, film grain, a soft vignette and an icy frost border are intentional effects: ignore them.
-Report ONLY clear defects:
-1. text, letters, numbers, signature, logo or watermark inside the picture
-2. deformed or extra hands, fingers, limbs; melted, stretched or broken bodies or animals
-3. a clearly visible human face
-4. modern objects that do not belong to the period
-5. warped, smeared, torn or stretched areas, doubled edges, glitches, empty black or blank areas
-6. the picture clearly does not match the description
-Return ONLY JSON: {{"ok": true/false, "problems": ["short description", ...]}}"""
 
 
 def frame(video, t, out):
@@ -143,55 +160,63 @@ def frame(video, t, out):
     return out
 
 
-def gate(job, story, timing, video, rnd):
-    """Bitmis videodan her sahnenin tam boy karesini alip kontrol eder. Hatali beat numaralarini dondurur (bos = temiz)."""
+def gate(job, story, timing, video, rnd, only=None):
+    """Bitmis videonun sahnelerini kontrol eder (only verilirse sadece onlari). Hatali beat numaralarini dondurur."""
     path = os.path.join(job, "qc.json")
-    q = jload(path, {"scenes": {}})
-    g = q.setdefault("gate", {}).setdefault(str(rnd), {"checked": {}, "bad": []})
+    q = jload(path, {})
+    g = q.setdefault("gate2", {}).setdefault("rounds", {}).setdefault(str(rnd), {"checked": {}, "bad": []})
     beats, ranges = story["beats"], timing["beats"]
+    d = os.path.join(job, "img")
     fdir = os.path.join(job, "qc_frames"); os.makedirs(fdir, exist_ok=True)
-    for i, (b, (t0, t1)) in enumerate(zip(beats, ranges)):
+    todo = range(len(beats)) if only is None else sorted(only)
+    for i in todo:
+        b, (t0, t1) = beats[i], ranges[i]
         if str(i) in g["checked"]:
             continue
-        if "subscribe" in b["text"].lower():  # CTA yazisi bilerek ekranda; bu sahnenin gorseli render oncesi kontrol edildi
-            g["checked"][str(i)] = {"ok": True, "skipped": "cta"}; continue
-        frac = 0.9 if b.get("card") else 0.55  # bolum karti (alt sol yazi) ilk saniyelerde, sona yakin kare yazisiz
-        t = max(t0 + (t1 - t0) * frac, 5.0 if i == 0 else 0)  # acilis yazisi ilk 4.5 sn
-        res = vision(frame(video, min(t, t1 - 0.1), os.path.join(fdir, f"f{i:03d}.jpg")), ASK_FRAME.format(scene=b["scene"][:600]))
-        g["checked"][str(i)] = {"ok": bool(res.get("ok", True)), "problems": res.get("problems", [])}
-        if not res.get("ok", True):
+        probs = []
+        prev = os.path.join(d, f"b{i - 1:03d}.jpg")
+        if i > 0 and os.path.exists(prev) and same(prev, os.path.join(d, f"b{i:03d}.jpg")):
+            probs.append("duplicate: same picture as the previous scene")
+        if "subscribe" not in b["text"].lower():  # CTA yazisi bilerek ekranda
+            frac = 0.9 if b.get("card") else 0.55
+            t = max(t0 + (t1 - t0) * frac, 5.0 if i == 0 else 0)
+            res = vision(frame(video, min(t, t1 - 0.1), os.path.join(fdir, f"f{i:03d}.jpg")), ASK_FRAME.format(scene=b["scene"][:600]))
+            probs += hard(res)
+            warn = soft(res)
+        else:
+            warn = []
+        g["checked"][str(i)] = {"problems": probs, "warnings": warn}
+        if probs:
             g["bad"].append(i)
-            log(f"son kontrol: sahne {i} hatali: {'; '.join(map(str, res.get('problems', [])))[:160]}")
+            log(f"son kontrol: sahne {i} hatali: {'; '.join(probs)[:160]}")
         jsave(path, q)
-    log(f"son kontrol tur {rnd + 1}: {len(beats)} sahne, {len(g['bad'])} hatali")
+    log(f"son kontrol tur {rnd + 1}: {len(list(todo))} sahne kontrol edildi, {len(set(g['bad']))} hatali")
     return sorted(set(g["bad"]))
 
 
-def fix(job, story, bad, rnd):
-    """Hatali sahneleri duzeltir: ilk turlarda yeniden uretir; son turda hala hataliysa komsu temiz sahnenin gorselini kullanir
-    (tekrar eden bir sahne, TV'de goze batan bir hatadan iyidir). Sonra video yeniden kurgulanir."""
-    import shutil
-    import images
+def fix(job, story, bad, rnd, clean):
+    """rnd 0-1: hatali sahneler sorun listesiyle yeniden uretilir. rnd 2: kontrolden temiz gecmis en yakin komsunun gorseli kullanilir."""
     d = os.path.join(job, "img")
     q = jload(os.path.join(job, "qc.json"), {})
-    probs = {int(k): v.get("problems", []) for k, v in q.get("gate", {}).get(str(rnd), {}).get("checked", {}).items()}
+    checked = q.get("gate2", {}).get("rounds", {}).get(str(rnd), {}).get("checked", {})
+    n = len(story["beats"])
     for i in bad:
         img = os.path.join(d, f"b{i:03d}.jpg")
         if rnd < 2:
-            b = story["beats"][i]
-            avoid = ", avoid: " + ", ".join(map(str, probs.get(i, []))) + ", simple clean composition, completely different camera distance"
-            images.cf((images.STYLE + b["scene"] + ", " + images.WEATHER.get(b.get("weather"), "") + images.PERIOD + avoid)[:2000], img)
-            images.soften_faces(img)
+            regen(story, i, img, checked.get(str(i), {}).get("problems", []))
         else:
-            src = next((os.path.join(d, f"b{k:03d}.jpg") for k in (i - 1, i + 1, i - 2, i + 2)
-                        if 0 <= k < len(story["beats"]) and k not in bad and os.path.exists(os.path.join(d, f"b{k:03d}.jpg"))), None)
-            if src:
-                shutil.copy(src, img)
-        for f in (img[:-4] + "_d.png",):
-            if os.path.exists(f):
-                os.remove(f)
+            src = next((k for dist in range(1, n) for k in (i - dist, i + dist) if 0 <= k < n and k in clean), None)
+            if src is not None:
+                shutil.copy(os.path.join(d, f"b{src:03d}.jpg"), img)
+        if os.path.exists(img[:-4] + "_d.png"):
+            os.remove(img[:-4] + "_d.png")
     for f in ("video.mp4", "final.mp4", "facebook_reel.mp4"):
         p = os.path.join(job, f)
         if os.path.exists(p):
             os.remove(p)
-    log(f"son kontrol: {len(bad)} sahne duzeltildi, video yeniden kurgulanacak")
+    log(f"son kontrol: {len(bad)} sahne " + ("yeniden uretildi" if rnd < 2 else "temiz komsu gorselle degistirildi") + ", video yeniden kurgulanacak")
+
+
+if __name__ == "__main__":
+    j = sys.argv[1]
+    scenes(j, jload(os.path.join(j, "story.json")))

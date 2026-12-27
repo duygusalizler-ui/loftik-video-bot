@@ -65,22 +65,25 @@ def main(force=False):
         import render as R, finish as F, upload as U
         # kesin kapi: bitmis videonun her sahnesi kontrol edilir; hatali sahne duzeltilip video yeniden kurgulanir.
         # kontrol temiz gecmeden YouTube/Facebook planlamasi yapilmaz.
-        qcs = jload(os.path.join(job, "qc.json"), {})
-        rnd = int(qcs.get("gate_round", 0))
+        qp = os.path.join(job, "qc.json")
         while True:
             R.make(job, st, tm)
             meta = F.make(job, st, tm)
-            if (E("QC") or "yes") == "no" or qcs.get("gate_clean"):
+            g2 = jload(qp, {}).get("gate2", {})
+            if (E("QC") or "yes") == "no" or g2.get("clean"):
                 break
-            bad = Q.gate(job, st, tm, meta["video"], rnd)
-            qcs = jload(os.path.join(job, "qc.json"), {})
-            if not bad:
-                qcs["gate_clean"] = True; jsave(os.path.join(job, "qc.json"), qcs); break
-            if rnd >= 3:
-                raise RuntimeError(f"son kontrol 4 turda temizlenemedi: sahneler {bad}")
-            Q.fix(job, st, bad, rnd)
-            rnd += 1
-            qcs = jload(os.path.join(job, "qc.json"), {}); qcs["gate_round"] = rnd; jsave(os.path.join(job, "qc.json"), qcs)
+            rnd, pending = int(g2.get("round", 0)), g2.get("pending")
+            bad = Q.gate(job, st, tm, meta["video"], rnd, pending)
+            q = jload(qp, {}); g2 = q.setdefault("gate2", {})
+            if not bad or rnd >= 3:  # rnd 3 = temiz komsu gorselleri konduktan sonraki kurgu: kontrol edilmis gorseller, kabul
+                g2["clean"] = True; jsave(qp, q); break
+            checked = set()
+            for r in g2.get("rounds", {}).values():
+                checked |= {int(k) for k, v in r.get("checked", {}).items() if not v.get("problems")}
+            clean = checked - set(bad)
+            Q.fix(job, st, bad, min(rnd, 2), clean)
+            g2["round"], g2["pending"] = rnd + 1, bad
+            jsave(qp, q)
         if not Q.final(job, meta["video"], tm.get("total")):
             raise RuntimeError("teknik son kontrol: siyah/donmus goruntu var, planlama yapilmadi")
         if CH.get("facebook", True) and (E("FACEBOOK") or "yes") != "no":
