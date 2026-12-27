@@ -226,10 +226,11 @@
     30744141,
     39995025,
     32544547,
-    10838973
+    10838973,
+    36121834,
+    26871287
   ],
   "themes": [
-    "puppy_to_senior",
     "walks",
     "owner_love",
     "everyday_moments",
@@ -248,7 +249,8 @@
     "senior_dog",
     "paws",
     "puppy_to_senior",
-    "walks"
+    "walks",
+    "owner_love"
   ],
   "runs": [
     {
@@ -1166,6 +1168,14 @@
       "stock": [
         "https://www.pexels.com/video/woman-running-through-grassy-field-at-sunset-32544547/",
         "https://www.pexels.com/video/dog-walking-on-road-10838973/"
+      ]
+    },
+    {
+      "at": "20261227_144146",
+      "theme": "owner_love",
+      "stock": [
+        "https://www.pexels.com/video/golden-retriever-relaxing-outdoors-on-a-sunny-day-36121834/",
+        "https://www.pexels.com/video/a-dog-laying-on-a-couch-with-a-blanket-over-it-26871287/"
       ]
     }
   ]
