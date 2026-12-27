@@ -1,7 +1,7 @@
 """Bitirme: ses miksi (anlatim + tek parca CC-BY muzik ducking + ruzgar) -> final.mp4 (-14 LUFS), kapak, altyazi, YouTube metni.
 Cikti: <is>/final.mp4, thumbnail.jpg, subtitles_en.srt, meta.json, youtube.txt"""
 import json, os, random, re, subprocess, sys, urllib.request
-from common import DATA, E, jload, jsave, log
+from common import CH, DATA, E, jload, jsave, log
 
 TRACKS = ["Winter Reflections", "Long Note Four", "Frozen Star", "Lost Frontier", "Eternal Hope", "Heartwarming", "Sad Trio"]
 
@@ -16,7 +16,8 @@ def dur(p):
 
 def music(job, seed):
     hist = jload(os.path.join(DATA, "music.json"), [])
-    pool = [t for t in TRACKS if t not in hist[-2:]] or TRACKS
+    tracks = CH.get("music_tracks") or TRACKS
+    pool = [t for t in tracks if t not in hist[-2:]] or tracks
     for name in random.Random(seed).sample(pool, len(pool)):
         dst = os.path.join(job, "music.mp3")
         try:
@@ -142,8 +143,8 @@ def make(job, story, timing):
             t = 0 if not chapters else t0
             chapters.append(f"{int(t // 60)}:{int(t % 60):02d} {b['card']['title']}")
     desc = [story.get("description", "").strip(), "", "Chapters", *chapters, "", "Sources", *[f"- {s}" for s in story.get("sources", [])], "",
-            "Illustrations are AI-generated reconstructions based on historical records; the events, places and dates are real. "
-            "Narration uses a synthetic voice."]
+            CH.get("disclosure") or ("Illustrations are AI-generated reconstructions based on historical records; the events, places and dates are real. "
+            "Narration uses a synthetic voice.")]
     if story.get("_music"):
         desc += ["", f"Music: \"{story['_music']}\" by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0",
                  "https://creativecommons.org/licenses/by/4.0/"]

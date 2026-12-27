@@ -2,15 +2,16 @@
 Cikti: <is>/facebook.txt (video ve Reels metni), facebook_reel.mp4 (9:16, ~55 sn, videonun ilk dakikasi)
 Uzun video olarak final.mp4 ve kapak olarak thumbnail.jpg aynen kullanilir."""
 import os, re, subprocess, sys
-from common import E, jload, log
+from common import CH, E, jload, log
 
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 REEL_MAX = float(E("FB_REEL_SEC") or 55)
+BRAND = (E("BRAND") or CH.get("name") or "UNFROZEN HISTORY").upper().replace("'", "").replace(":", "")
 
 
 def hashtags(tags, n=5):
     out = []
-    for t in ["UnfrozenHistory"] + list(tags or []):
+    for t in [re.sub(r"[^A-Za-z0-9]", "", CH.get("name", "Unfrozen History"))] + list(tags or []):
         h = re.sub(r"[^A-Za-z0-9]", "", "".join(w[:1].upper() + w[1:] for w in str(t).split()))
         if 3 <= len(h) <= 30 and h.lower() not in {o.lower() for o in out}:
             out.append(h)
@@ -36,7 +37,7 @@ def reel(job, story, timing):
           f"[b]scale=1080:-2[fg];[bg][fg]overlay=0:(H-h)/2,"
           f"drawtext=fontfile={FONT}:text='FULL STORY ON OUR PAGE':fontsize=64:fontcolor=0xFFC440:borderw=6:bordercolor=0x05080E:"
           f"x=(w-tw)/2:y=h*0.76:enable='gte(t,{f0:.2f})',"
-          f"drawtext=fontfile={FONT}:text='UNFROZEN HISTORY':fontsize=52:fontcolor=white:borderw=5:bordercolor=0x05080E:"
+          f"drawtext=fontfile={FONT}:text='{BRAND}':fontsize=52:fontcolor=white:borderw=5:bordercolor=0x05080E:"
           f"x=(w-tw)/2:y=h*0.17[v]")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-t", f"{end:.2f}", "-i", src, "-filter_complex", vf, "-map", "[v]", "-map", "0:a",
                     "-af", f"afade=t=out:st={end - 1.2:.2f}:d=1.2", "-c:v", "libx264", "-preset", E("X264_PRESET") or "veryfast",
@@ -52,7 +53,7 @@ def make(job, story, timing, meta):
                   "Narration uses a synthetic voice.")
     long_desc = "\n".join(x for x in [
         story.get("description", "").strip(), "",
-        "Follow the page for a new true winter survival story every week.", "",
+        CH.get("follow_line") or "Follow the page for a new true winter survival story every week.", "",
         "Sources:", *[f"- {s}" for s in story.get("sources", [])], "",
         disclosure, music, "", tags] if x is not None)
     hook = (story.get("description") or story["title"]).strip().split("\n")[0]

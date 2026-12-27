@@ -20,6 +20,13 @@ No gore in detail, respectful about death, no hate symbols, no politics of today
 if CH.get("style_rules"):
     STYLE_RULES = CH["style_rules"]
 
+SCENE_RULES = CH.get("scene_rules") or """For EVERY beat also write "scene": a concrete visual description for an illustrator of exactly what is on screen during that sentence:
+place, period-correct clothing, objects, weather, light, action, camera distance (wide / medium / close detail).
+People are always seen from behind, in silhouette, far away, or with faces hidden by hoods/scarves/shadow. Never a visible face.
+Never modern objects. Never text or signs in the image. Vary the scenes: wide landscapes, close details (hands, tools, food, boots,
+fire, maps on a table), groups, single figures, interiors. Two beats in a row must not show the same picture.
+"weather": one of blizzard, snow, calm, night, indoor, thaw (true season of that moment)."""
+
 OUTLINE = STYLE_RULES + """
 TASK: plan a {minutes}-minute documentary (about {words} words) on the topic. 8 to 12 chapters in true chronological order.
 Opening chapter starts with a 2-3 sentence second-person hook that drops the viewer into the most dramatic moment.
@@ -34,12 +41,7 @@ TASK: write chapter {n} of {total} of the documentary "{title}". Chapter: "{ctit
 {facts}
 Previous chapter ended with: "{prev}". Write about {words} words, split into beats. Each beat = 1-3 sentences (10-35 words).
 {extra}
-For EVERY beat also write "scene": a concrete visual description for an illustrator of exactly what is on screen during that sentence:
-place, period-correct clothing, objects, weather, light, action, camera distance (wide / medium / close detail).
-People are always seen from behind, in silhouette, far away, or with faces hidden by hoods/scarves/shadow. Never a visible face.
-Never modern objects. Never text or signs in the image. Vary the scenes: wide landscapes, close details (hands, tools, food, boots,
-fire, maps on a table), groups, single figures, interiors. Two beats in a row must not show the same picture.
-"weather": one of blizzard, snow, calm, night, indoor, thaw (true season of that moment).
+{scene_rules}
 Return JSON: {{"beats": [{{"text": "...", "scene": "...", "weather": "snow"}}]}}"""
 
 FACTCHECK = """You are a strict but fair history fact-checker for a documentary. Numbered narration lines follow.
@@ -145,7 +147,7 @@ def make(job):
                          "(never use the word kill). End with a quiet reflective line that echoes the opening.")
         cw = int(max(150, int(c.get("words", 300))) * scale)
         out = gemini(CHAPTER.format(n=n, total=len(chs), title=plan["title"], ctitle=c["title"], csub=c.get("sub", ""),
-                                    summary=c.get("summary", ""), facts=fb, prev=prev, words=cw, extra=" ".join(extra)), "Write it now.")
+                                    summary=c.get("summary", ""), facts=fb, scene_rules=SCENE_RULES, prev=prev, words=cw, extra=" ".join(extra)), "Write it now.")
         bs = [b for b in out.get("beats", []) if str(b.get("text", "")).strip() and str(b.get("scene", "")).strip()]
         if not bs:
             raise RuntimeError(f"bolum {n} bos geldi")

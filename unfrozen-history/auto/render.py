@@ -36,7 +36,9 @@ def load(img_path, dep_path):
 
 
 def grade(img, warm=0.0):
-    # Unfrozen paleti: golgeler camgobegi/soguk, isiklar hafif sicak; doygunluk biraz dusuk
+    # Unfrozen paleti: golgeler camgobegi/soguk, isiklar hafif sicak; doygunluk biraz dusuk. grade=neutral kanallarda sadece kontrast.
+    if CH.get("grade", "cold") == "neutral":
+        return np.clip((img - 0.5) * 1.06 + 0.5, 0, 1)
     lum = img @ np.array([0.299, 0.587, 0.114], np.float32)
     img = img * 0.85 + lum[..., None] * 0.15
     sh = (1 - lum)[..., None]
@@ -140,9 +142,11 @@ EDGE = np.sqrt((gx * 0.9) ** 2 + (gy * 1.0) ** 2)  # merkez 0, koseler ~1.35
 
 
 def frost(img, amount):
-    """amount 0..1: kenarlardan merkeze buz sarar."""
+    """amount 0..1: kenarlardan merkeze buz sarar. transition=fade kanallarda karanliga yumusak gecis."""
     if amount <= 0.001:
         return img
+    if CH.get("transition", "frost") == "fade":
+        return img * (1 - amount * 0.92)
     r = 1.45 - amount * 0.95
     m = np.clip((EDGE - r) / 0.35, 0, 1)
     ice = np.clip(FROST * m * 0.9 + m ** 1.5 * 0.32, 0, 1)[..., None]
@@ -253,7 +257,7 @@ def make(job, story, timing):
         L = max(1, sh["f1"] - sh["f0"])
         t = min(1.0, (f - sh["f0"]) / L)
         fr, dd = camera(img, dep, subj, t, sh["move"])
-        inten, _ = SNOW.get(b.get("weather"), (1.0, 1.0))
+        inten, _ = SNOW.get(b.get("weather"), (1.0, 1.0)) if CH.get("snow", True) else (0.0, 0.0)
         if inten > 0:
             far = FAR.draw(f) * (1 - np.clip(dd * 1.3 - 0.2, 0, 1)) * 0.55 * inten
             snow = np.clip(far + MID.draw(f) * 0.7 * inten + NEAR.draw(f) * 0.55 * min(1.5, inten), 0, 1)[..., None]

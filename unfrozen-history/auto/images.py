@@ -82,7 +82,8 @@ def bible(job, story):
 
 def prompt_for(job, story, b):
     vb = bible(job, story)["bible"]
-    return STYLE + (f"[Visual identity: {vb}] " if vb else "") + b["scene"] + ", " + WEATHER.get(b.get("weather"), "") + PERIOD
+    wx = (", " + WEATHER.get(b.get("weather"), "")) if CH.get("snow", True) else ""
+    return STYLE + (f"[Visual identity: {vb}] " if vb else "") + b["scene"] + wx + PERIOD
 
 
 def make(job, story):

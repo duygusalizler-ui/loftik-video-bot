@@ -35,6 +35,12 @@ whose eyes, which moment opens it, what question carries it). Then choose the be
 Return JSON: {{"candidates": [{{"title": "...", "thumb_hook": "...", "score": 8, "angle": "..."}}], "best": 0, "alt": 1}}"""
 
 
+VERIFY = """You are a strict fact-checker for YouTube titles. For each numbered candidate (title + thumbnail text), decide if EVERY claim
+and implication is supported by the VERIFIED FACTS. Reject if it states or implies something false or unsupported (wrong cause, wrong date,
+a number used with the wrong meaning, an invented secret, warning, lie, villain or prototype), or if it is misleading clickbait.
+Curiosity and drama are fine when true. Return ONLY JSON: {"ok": [indices of acceptable candidates], "why": {"index": "reason if rejected"}}"""
+
+
 def wiki(topic, lang="en", limit=16000):
     try:
         base = f"https://{lang}.wikipedia.org/w/api.php?"
@@ -138,12 +144,20 @@ def make(job):
     tcomp = yt.search(topic["topic"])[:12]
     others = [v["title"] for v in tcomp + comp]
     pk = {}
-    for attempt in range(2):
+    for attempt in range(3):
         pk = gemini(PACKAGE.format(name=name, niche=niche, audience=aud, topic=topic["topic"]),
                     "VERIFIED FACTS:\n" + "\n".join(f"- {f}" for f in facts[:45]) + "\n\nLEARNINGS:\n" + ("\n".join(f"- {x}" for x in st.get("learnings", learn)) or "- none")
                     + f"\n\nMOST VIEWED ABOUT THIS TOPIC:\n{fmt(tcomp, 12)}\n\nMOST VIEWED IN THE NICHE:\n{fmt(comp, 12)}", temperature=0.8)
         cs = [c for c in pk.get("candidates", []) if isinstance(c, dict) and c.get("title") and not too_similar(c["title"], others)
               and not unsupported_numbers(c["title"] + " " + str(c.get("thumb_hook", "")), facts)]
+        if cs:  # anlam kontrolu: dogru sayi yanlis anlamla kullanilmasin, uydurma iddia olmasin
+            lst = "\n".join(f"{i}: {c['title']} | thumbnail: {c.get('thumb_hook', '')}" for i, c in enumerate(cs))
+            v = gemini(VERIFY, "VERIFIED FACTS:\n" + "\n".join(f"- {f}" for f in facts[:45]) + f"\n\nCANDIDATES:\n{lst}", temperature=0.1)
+            okk = {int(i) for i in v.get("ok", []) if str(i).isdigit()}
+            for i, c in enumerate(cs):
+                if i not in okk:
+                    log(f"baslik elendi: \"{c['title']}\" ({str(v.get('why', {}).get(str(i), ''))[:100]})")
+            cs = [c for i, c in enumerate(cs) if i in okk]
         if cs:
             break
     else:
