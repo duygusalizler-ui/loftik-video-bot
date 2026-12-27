@@ -104,20 +104,14 @@ def thumbnail(job, story, idx=1, hook=None, scene=None):
 
 
 def variants(job, story):
-    """Test ve Karsilastir icin 3 baslik + 3 kapak. Basliklar arastirma ajaninin dogrulanmis adaylarindan."""
+    """Test ve Karsilastir icin 3 baslik (metin) + tek kapak. Basliklar arastirma ajaninin dogrulanmis adaylarindan."""
     res = jload(os.path.join(job, "research.json"), {}) or {}
     titles = [story["title"]] + [c["title"] for c in res.get("candidates", []) if c.get("title") and c["title"] != story["title"]]
     if story.get("title_alt") and story["title_alt"] not in titles:
         titles.insert(1, story["title_alt"])
     hooks = [story.get("thumb_hook")] + [c.get("thumb_hook") for c in res.get("candidates", []) if c.get("thumb_hook")]
     hooks = [h for i, h in enumerate(hooks) if h and h not in hooks[:i]]
-    beats = story["beats"]
-    thumbs = [os.path.join(job, "thumbnail.jpg")]
-    for idx, frac in ((2, 0.4), (3, 0.7)):
-        try:
-            thumbs.append(thumbnail(job, story, idx, hooks[idx - 1] if len(hooks) >= idx else None, beats[int(len(beats) * frac)]["scene"]))
-        except Exception as e:
-            log(f"kapak {idx} yapilamadi:", str(e)[:150])
+    thumbs = [os.path.join(job, "thumbnail.jpg")]  # tek kapak: fazladan kapak uretilmez (depolama/kredi)
     return titles[:3], thumbs
 
 
