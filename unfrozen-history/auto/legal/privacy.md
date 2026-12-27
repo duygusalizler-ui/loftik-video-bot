@@ -13,6 +13,14 @@ to plan future videos and are not shared with anyone. No data about viewers or o
 
 **Sharing.** No data is sold or shared with third parties.
 
+**YouTube.** Video Factory uses YouTube API Services. By using it, the operator agrees to be bound by the YouTube Terms of Service:
+https://www.youtube.com/t/terms
+
+**Data retention and deletion.** Analytics numbers are kept only as long as they are needed to plan upcoming videos (at most 30 days) and are
+then overwritten. The stored OAuth token is deleted immediately when access is revoked or when the tool is no longer used. The owner can
+delete all stored data at any time by deleting the token file on the server or by revoking access at https://myaccount.google.com/permissions
+(Google security settings page).
+
 **Revoking access.** The owner can revoke access at any time at https://myaccount.google.com/permissions.
 
 Use of information received from Google APIs adheres to the YouTube API Services Terms of Service and the Google API Services User Data Policy.
