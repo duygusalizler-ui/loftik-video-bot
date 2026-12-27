@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Facebook sayfaları kurulum talimatı</title>
+<style>
+body{font-family:Arial,Helvetica,sans-serif;color:#1d2433;margin:0;padding:26px 34px;font-size:12.5px;line-height:1.55}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:22px 0 6px;padding:6px 10px;background:#eef3fc;border-left:4px solid #2d6cdf}
+h3{font-size:13.5px;margin:14px 0 4px}.sub{color:#5a6475;margin-bottom:14px}
+code,.c{font-family:Consolas,Menlo,monospace;background:#f3f5f9;border:1px solid #dde3ee;border-radius:4px;padding:1px 5px;font-size:11.5px}
+.box{border:1px solid #dde3ee;border-radius:8px;padding:10px 12px;margin:8px 0;background:#fafbfd}
+.warn{border-color:#e0a2a2;background:#fff5f5}.ok{border-color:#9fd3b0;background:#f3fbf6}
+table{border-collapse:collapse;width:100%;margin:6px 0}td,th{border:1px solid #dde3ee;padding:5px 7px;vertical-align:top;text-align:left}th{background:#f3f5f9}
+li{margin:2px 0}.tr{color:#5a6475;font-style:italic}
+</style></head><body>
+<h1>Facebook sayfaları kurulum talimatı (Unfrozen History ve The Unseen Byte)</h1>
+<div class="sub">Bu belge, bilgisayar kontrolü olan bir Claude oturumu içindir. Amaç: iki Facebook Sayfası açmak, para kazanmaya uygun şekilde ayarlamak ve videoların otomatik yüklenmesi için Meta uygulamasını kurmak. Hazırlayan: kanal fabrikası oturumu, 27 Aralık 2026.</div>
+
+<h2>0. Önce kurallar (Claude bunları kesin uygulamalı)</h2>
+<div class="box warn"><ul>
+<li><b>Şifre yok:</b> Facebook ya da başka bir hesaba giriş gerekiyorsa girişi <b>kullanıcı (Yakup) kendisi yapar</b>. Claude şifre istemez, yazmaz, görmez.</li>
+<li><b>Anahtarlar (token) sohbete yazılmaz.</b> Meta'nın verdiği erişim anahtarları sadece kullanıcıya gösterilir. Kullanıcı onları kendisi sunucuya yapıştırır (bölüm 6).</li>
+<li>Hiçbir gönderi, video ya da reklam yayınlanmaz. Para ödenmez, kart eklenmez.</li>
+<li>Kullanıcının mevcut başka sayfalarına (Loftik, Pupino vb.) dokunulmaz.</li>
+<li>Her bölümün sonunda kullanıcıya kısa Türkçe özet ver, ekrandaki İngilizce yazıların Türkçesini de yaz.</li>
+</ul></div>
+
+<h2>1. Gerekli dosyalar</h2>
+<p>Kullanıcı bu dosyaları <b>İndirilenler (Downloads)</b> klasörüne indirdi. Bulamazsan kullanıcıya sor:</p>
+<table><tr><th>Dosya</th><th>Ne için</th></tr>
+<tr><td><code>profile-unfrozen-history.jpg</code></td><td>Unfrozen History profil fotoğrafı (YouTube logosu)</td></tr>
+<tr><td><code>cover-unfrozen-history.jpg</code></td><td>Unfrozen History kapak fotoğrafı (1640×624)</td></tr>
+<tr><td><code>profile-the-unseen-byte.jpg</code></td><td>The Unseen Byte profil fotoğrafı</td></tr>
+<tr><td><code>cover-the-unseen-byte.jpg</code></td><td>The Unseen Byte kapak fotoğrafı</td></tr></table>
+
+<h2>2. Sayfa 1: Unfrozen History</h2>
+<p>Adres: <code>https://www.facebook.com/pages/create</code> (kullanıcının kendi Facebook hesabıyla, giriş açıkken). Facebook arayüzü Türkçe.</p>
+<table>
+<tr><th style="width:24%">Alan</th><th>Değer</th></tr>
+<tr><td>Sayfa adı</td><td><code>Unfrozen History</code></td></tr>
+<tr><td>Kategoriler (3 tane)</td><td><b>Medya</b> · <b>Eğitim</b> · <b>Dijital İçerik Üreticisi</b><br><span class="tr">İngilizce yazınca bulunmuyor, Türkçe yazarak ara. "Eğitim Sitesi" seçme.</span></td></tr>
+<tr><td>Biyografi / Tanıtım / Hakkında</td><td><code>True stories of people who survived the coldest moments in history. New documentary every week.</code><br><span class="tr">(Tarihin en soğuk anlarından sağ çıkan insanların gerçek hikâyeleri. Her hafta yeni belgesel.) İlk ekranda alan yoksa sayfa açıldıktan sonra "Tanıtım ekle / Düzenle" kısmından ekle.</span></td></tr>
+<tr><td>Profil fotoğrafı</td><td><code>profile-unfrozen-history.jpg</code></td></tr>
+<tr><td>Kapak fotoğrafı</td><td><code>cover-unfrozen-history.jpg</code> (yazı ortada kalacak şekilde, kırpmadan)</td></tr>
+<tr><td>Web sitesi / bağlantı</td><td><code>https://www.youtube.com/channel/UCX315Yyx6vitoLdvVcekshw</code></td></tr>
+<tr><td>Kullanıcı adı (@)</td><td>Sırayla dene: <code>unfrozenhistory</code> → <code>unfrozenhistoryofficial</code> → <code>unfrozen.history</code></td></tr>
+<tr><td>Eylem düğmesi</td><td>Varsa <b>"Takip Et"</b> ya da <b>"Videoyu İzle"</b> (bağlantı: YouTube kanalı). Yoksa atla.</td></tr>
+<tr><td>Telefon, adres, e-posta, WhatsApp</td><td><b>Boş bırak / Atla.</b> Kişisel bilgi eklenmez.</td></tr>
+<tr><td>Arkadaşları davet et, reklam ver</td><td><b>Atla.</b></td></tr>
+</table>
+
+<h2>3. Sayfa 2: The Unseen Byte</h2>
+<table>
+<tr><th style="width:24%">Alan</th><th>Değer</th></tr>
+<tr><td>Sayfa adı</td><td><code>The Unseen Byte</code></td></tr>
+<tr><td>Kategoriler</td><td><b>Medya</b> · <b>Eğitim</b> · <b>Dijital İçerik Üreticisi</b></td></tr>
+<tr><td>Biyografi</td><td><code>The hidden stories behind the games, consoles and computers you grew up with. New documentary every week.</code><br><span class="tr">(Büyüdüğün oyunların, konsolların ve bilgisayarların bilinmeyen hikâyeleri. Her hafta yeni belgesel.)</span></td></tr>
+<tr><td>Profil fotoğrafı</td><td><code>profile-the-unseen-byte.jpg</code></td></tr>
+<tr><td>Kapak fotoğrafı</td><td><code>cover-the-unseen-byte.jpg</code></td></tr>
+<tr><td>Web sitesi / bağlantı</td><td><code>https://www.youtube.com/channel/UChahPbeehXos9756clcKxuQ</code></td></tr>
+<tr><td>Kullanıcı adı (@)</td><td>Sırayla dene: <code>theunseenbyte</code> → <code>unseenbyte</code> → <code>theunseenbyteofficial</code></td></tr>
+<tr><td>Diğerleri</td><td>Sayfa 1 ile aynı: kişisel bilgi yok, davet ve reklam atla.</td></tr>
+</table>
+
+<h2>4. Para kazanma ayarları (iki sayfa için de)</h2>
+<ol>
+<li>Sayfaya geç (sağ üstte profil resmi → sayfayı seç).</li>
+<li><b>Profesyonel Pano</b> (Professional Dashboard) → <b>Para Kazanma</b> (Monetization) bölümünü aç.</li>
+<li>Uygunluk durumunu oku: hangi araçlar açık, hangi şartlar eksik. "İlgileniyorum" / "Başla" (Get started / Express interest) düğmesi varsa <b>bas</b>. Bu ücretsizdir.</li>
+<li>Banka ya da vergi bilgisi istenirse <b>doldurma</b>. Kullanıcıya "bu adım sonra senin kararınla yapılacak" de.</li>
+<li><b>Ayarlar → Sayfa ayarları:</b> sayfa dili <b>English</b> olsun (içerik İngilizce, hedef kitle ABD/İngiltere/Kanada).</li>
+<li>Her iki sayfanın para kazanma ekranının ekran görüntüsünü al, kullanıcıya göster.</li>
+</ol>
+<div class="box"><b>Bilgi:</b> Facebook "Content Monetization" (içerikten para kazanma) programı davetle açılıyor. Şart: özgün içerik, gerçek izleyici, kural ihlali olmaması. Bizim videolar özgün ve kendi yapımımız. Sayfa açıldığı gün para kazanma açılmaz, bu normal. Önemli olan sayfanın doğru kategoride ve temiz olması.</div>
+
+<h2>5. Otomatik yükleme için Meta uygulaması</h2>
+<ol>
+<li><code>https://developers.facebook.com/apps</code> → (ilk kez giriyorsa) geliştirici hesabını aynı Facebook hesabıyla onayla.</li>
+<li><b>Create App</b> (Uygulama oluştur) → kullanım amacı (use case): <b>"Manage everything on your Page"</b> (Sayfanızdaki her şeyi yönetin) ya da Pages API içeren seçenek → uygulama adı: <code>Video Factory</code> → iletişim e-postası: <code>loftik.official@gmail.com</code> → İşletme portföyü sorarsa "şimdilik yok" → Oluştur.</li>
+<li>Uygulamayı <b>geliştirme (Development) modunda</b> bırak. Kendi sayfalarımız için yeterli, uygulama incelemesi gerekmez.</li>
+<li><b>Graph API Explorer</b>: <code>https://developers.facebook.com/tools/explorer/</code>
+  <ul><li>Sağdan "Meta App" olarak <b>Video Factory</b> seç.</li>
+  <li>"User or Page" → <b>Get User Access Token</b>. İzinler: <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code>, <code>publish_video</code> (listede varsa <code>pages_manage_metadata</code> da).</li>
+  <li><b>Generate Access Token</b> → açılan pencerede <b>iki sayfayı da</b> (Unfrozen History, The Unseen Byte) seç → izin ver.</li></ul></li>
+<li><b>Uzun süreli anahtar:</b> <code>https://developers.facebook.com/tools/debug/accesstoken/</code> → Explorer'daki anahtarı buraya yapıştır → <b>Debug</b> → altta <b>"Extend Access Token"</b> (Anahtarı uzat) → çıkan yeni anahtarı kopyala (bu uzun süreli kullanıcı anahtarı).</li>
+<li>Explorer'a dön, anahtar kutusuna bu <b>uzun süreli</b> anahtarı yapıştır. Sorgu kutusuna <code>me/accounts?fields=id,name,access_token</code> yaz → <b>Submit</b>.</li>
+<li>Sonuçta her sayfa için <code>id</code> (sayfa kimliği) ve <code>access_token</code> (sayfa anahtarı) görünür. Bu sayfa anahtarlarının süresi dolmaz. İstersen Debugger'da kontrol et: "Expires: Never" (Süresiz) yazmalı.</li>
+<li><b>Anahtarları sohbete yazma.</b> Kullanıcıya hangi değerin hangi sayfaya ait olduğunu göster, sonra kullanıcı bölüm 6'daki komutla sunucuya kendisi yapıştırsın.</li>
+</ol>
+
+<h2>6. Anahtarları sunucuya kaydetme (kullanıcı kendisi yapar)</h2>
+<p>Kullanıcı sunucuya bağlı PowerShell penceresinde (satır başında <code>root@trendbot</code> yazarken) şu komutu yapıştırır. Komut değerleri tek tek sorar, kullanıcı Explorer'dan kopyalayıp sağ tık ile yapıştırır:</p>
+<div class="box"><code class="c" style="display:block;white-space:pre-wrap">cd /home/unfrozen/app/unfrozen-history/auto && read -p "Unfrozen History SAYFA ID: " A && read -p "Unfrozen History SAYFA ANAHTARI: " B && read -p "The Unseen Byte SAYFA ID: " C && read -p "The Unseen Byte SAYFA ANAHTARI: " D && sed -i '/^UNFROZEN_FB_PAGE_ID=/d;/^UNFROZEN_FB_PAGE_TOKEN=/d;/^UNSEENBYTE_FB_PAGE_ID=/d;/^UNSEENBYTE_FB_PAGE_TOKEN=/d' .env && printf 'UNFROZEN_FB_PAGE_ID=%s\nUNFROZEN_FB_PAGE_TOKEN=%s\nUNSEENBYTE_FB_PAGE_ID=%s\nUNSEENBYTE_FB_PAGE_TOKEN=%s\n' "$A" "$B" "$C" "$D" >> .env && echo KAYDEDILDI</code></div>
+<p>Kontrol komutu (anahtarı göstermez, sadece sayfa adını yazar):</p>
+<div class="box"><code class="c" style="display:block;white-space:pre-wrap">for c in unfrozen unseenbyte; do sudo -u unfrozen env CHANNEL=$c ./venv/bin/python -c "import requests,common as k; print('$c ->', requests.get('https://graph.facebook.com/v21.0/'+k.E('FB_PAGE_ID'),params={'fields':'name','access_token':k.E('FB_PAGE_TOKEN')}).json().get('name'))"; done</code></div>
+<p>Beklenen çıktı: <code>unfrozen -&gt; Unfrozen History</code> ve <code>unseenbyte -&gt; The Unseen Byte</code></p>
+
+<h2>7. Bitiş kontrol listesi</h2>
+<div class="box ok"><ul>
+<li>☐ İki sayfa açık. Ad, 3 kategori, biyografi, profil ve kapak fotoğrafı, YouTube bağlantısı tamam.</li>
+<li>☐ Kullanıcı adları alındı (hangileri olduğu not edildi).</li>
+<li>☐ Para kazanma ekranları kontrol edildi, "ilgileniyorum" denildi (varsa).</li>
+<li>☐ Meta uygulaması "Video Factory" geliştirme modunda.</li>
+<li>☐ Sayfa kimlikleri ve süresiz sayfa anahtarları kullanıcı tarafından sunucuya kaydedildi, kontrol komutu doğru sayfa adlarını yazdı.</li>
+<li>☐ Kullanıcıya iki sayfanın linkleri verildi. Kullanıcı bu linkleri kanal fabrikası sohbetine iletecek.</li>
+</ul></div>
+</body></html>
