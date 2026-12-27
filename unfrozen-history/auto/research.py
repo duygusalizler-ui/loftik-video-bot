@@ -8,13 +8,14 @@ import difflib, json, os, re, sys, urllib.parse, urllib.request
 from common import CH, DATA, ROOT, E, gemini, jload, jsave, log
 import yt
 
-WIKI_UA = {"User-Agent": "UnfrozenHistoryResearch/1.0 (documentary fact research)"}
+WIKI_UA = {"User-Agent": "UnfrozenHistoryResearch/1.0 (https://github.com/duygusalizler-ui/loftik-video-bot; documentary fact research)"}
 
 STRATEGY = """You are the growth strategist of the YouTube channel "{name}". Niche: {niche}. Audience: {audience}.
 You receive: the channel's own videos with views, the most viewed videos in the niche, the channel's current LEARNINGS,
 and a numbered list of CANDIDATE topics. Goal: long-form documentaries that get many views and long watch time, without copying anyone.
 1) Update LEARNINGS: at most 12 short, concrete, non-repeating rules (merge duplicates, drop weak or outdated ones, keep proven ones).
-   Base them only on evidence (what got views on this channel and in the niche: topics, title patterns, angles, lengths).
+   Base them only on evidence (what got views on this channel and in the niche: topics, title patterns, angles, storytelling).
+   The video length is fixed by the channel ({minutes} minutes): never write rules about video length.
 2) Pick the ONE candidate most likely to get the most views now (index). Prefer candidates marked facts=yes.
 3) Suggest up to 5 NEW topic ideas in the niche that are proven by competitor views but not yet covered (real, well documented events).
 Return JSON: {{"learnings": ["..."], "pick": 0, "why": "...", "new_topics": [{{"topic": "Event name, place, years", "hint": "key facts", "why": "..."}}]}}"""
@@ -56,6 +57,16 @@ def fmt(vs, n=15):
     return "\n".join(f"- {v['views']:,} views | {v.get('age', '')} | {v['title']}" for v in vs[:n]) or "- (no data)"
 
 
+def unsupported_numbers(title, facts):
+    """Basliktaki sayilar (yil, derece, mil, kisi...) bilgi listesinde geciyor mu? Gecmeyenleri dondurur."""
+    words = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+             "twelve": 12, "fifteen": 15, "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70,
+             "eighty": 80, "ninety": 90, "hundred": 100}
+    txt = " ".join(facts).lower().replace(",", "")
+    have = set(re.findall(r"\d+(?:\.\d+)?", txt)) | {str(v) for k, v in words.items() if re.search(rf"\b{k}\b", txt)}
+    return [n for n in re.findall(r"\d+(?:\.\d+)?", title.replace(",", "")) if n not in have]
+
+
 def too_similar(title, others, lim=0.72):
     t = title.lower()
     return any(difflib.SequenceMatcher(None, t, o.lower()).ratio() > lim for o in others)
@@ -93,7 +104,7 @@ def make(job):
     if not cands:
         raise RuntimeError("islenecek konu kalmadi (topics.json / suggested_topics.json)")
     clist = "\n".join(f"{i}: {c['topic']} (facts={'yes' if c.get('facts') else 'no'})" for i, c in enumerate(cands[:30]))
-    st = gemini(STRATEGY.format(name=name, niche=niche, audience=aud),
+    st = gemini(STRATEGY.format(name=name, niche=niche, audience=aud, minutes=E("TARGET_MIN") or 20),
                 f"OWN VIDEOS (newest first):\n{fmt(own, 30)}\n\nMOST VIEWED IN THE NICHE:\n{fmt(comp, 25)}\n\nLEARNINGS:\n"
                 + ("\n".join(f"- {x}" for x in learn) or "- (none yet)") + f"\n\nCANDIDATES:\n{clist}", temperature=0.4)
     if st.get("learnings"):
@@ -112,6 +123,8 @@ def make(job):
         c = dict(cands[i])
         wtitle, wtext = wiki(c["topic"], lang)
         if c.get("facts") or len(wtext) >= 3000:
+            if not c.get("facts"):  # ajanin kendi onerdigi konu: ad ve not kaynaktan gelsin, model hafizasindan degil
+                c["topic"], c["hint"] = wtitle, ""
             topic = c; break
         log("kaynak yetersiz, konu atlandi:", c["topic"])
     if not topic:
@@ -129,7 +142,8 @@ def make(job):
         pk = gemini(PACKAGE.format(name=name, niche=niche, audience=aud, topic=topic["topic"]),
                     "VERIFIED FACTS:\n" + "\n".join(f"- {f}" for f in facts[:45]) + "\n\nLEARNINGS:\n" + ("\n".join(f"- {x}" for x in st.get("learnings", learn)) or "- none")
                     + f"\n\nMOST VIEWED ABOUT THIS TOPIC:\n{fmt(tcomp, 12)}\n\nMOST VIEWED IN THE NICHE:\n{fmt(comp, 12)}", temperature=0.8)
-        cs = [c for c in pk.get("candidates", []) if isinstance(c, dict) and c.get("title") and not too_similar(c["title"], others)]
+        cs = [c for c in pk.get("candidates", []) if isinstance(c, dict) and c.get("title") and not too_similar(c["title"], others)
+              and not unsupported_numbers(c["title"] + " " + str(c.get("thumb_hook", "")), facts)]
         if cs:
             break
     else:
