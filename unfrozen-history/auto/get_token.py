@@ -1,7 +1,10 @@
 """YouTube izni (bir kez): Unfrozen kanalinin hesabiyla giris yapip izin verirsin, refresh token .env'e kendiliginden yazilir.
 Kullanim: sunucuda  ./venv/bin/python get_token.py   (once .env'e YT_CLIENT_ID ve YT_CLIENT_SECRET yaz)"""
-import json, os, urllib.error, urllib.parse, urllib.request
-from common import E, ROOT
+import json, os, sys, urllib.error, urllib.parse, urllib.request
+if len(sys.argv) > 1:
+    os.environ["CHANNEL"] = sys.argv[1]  # kanal basina izin: python get_token.py unfrozen
+from common import CH, E, ROOT
+KEY = (sys.argv[1].upper() + "_YT_REFRESH_TOKEN") if len(sys.argv) > 1 else "YT_REFRESH_TOKEN"
 
 cid, sec = E("YT_CLIENT_ID"), E("YT_CLIENT_SECRET")
 if not (cid and sec):
@@ -10,7 +13,7 @@ redirect = "http://localhost:8080/"
 url = "https://accounts.google.com/o/oauth2/v2/auth?" + urllib.parse.urlencode({
     "client_id": cid, "redirect_uri": redirect, "response_type": "code", "access_type": "offline", "prompt": "consent",
     "scope": "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.force-ssl"})
-print("\n1) Bu linki BILGISAYARINDAKI tarayicida ac, Unfrozen History kanalinin hesabini/kanalini sec, izin ver:\n")
+print(f"\n1) Bu linki BILGISAYARINDAKI tarayicida ac, {CH.get('name', 'Unfrozen History')} kanalinin hesabini/kanalini sec, izin ver:\n")
 print(url)
 print("\n2) Sonunda 'bu siteye ulasilamiyor' sayfasi acilacak (normal). Adres cubugundaki TUM adresi kopyala ve buraya yapistir:")
 back = input("> ").strip()
@@ -31,6 +34,6 @@ rt = tok.get("refresh_token")
 if not rt:
     raise SystemExit("refresh token gelmedi: " + json.dumps(tok)[:300])
 p = os.path.join(ROOT, ".env")
-lines = [l for l in open(p, encoding="utf-8").read().splitlines() if not l.startswith("YT_REFRESH_TOKEN=")]
-open(p, "w", encoding="utf-8").write("\n".join(lines + [f"YT_REFRESH_TOKEN={rt}"]) + "\n")
+lines = [l for l in open(p, encoding="utf-8").read().splitlines() if not l.startswith(KEY + "=")]
+open(p, "w", encoding="utf-8").write("\n".join(lines + [f"{KEY}={rt}"]) + "\n")
 print("\nTAMAM: YouTube izni .env dosyasina kaydedildi.")

@@ -5,7 +5,11 @@ import math, os, subprocess, sys
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-from common import E, jload, log
+from common import CH, E, jload, log
+
+BRAND = (E("BRAND") or "UNFROZEN HISTORY").upper()
+TAGLINE = CH.get("end_tagline") or "TRUE STORIES FROM THE COLDEST MOMENTS IN HISTORY"
+CTA_TEXT = CH.get("cta_text") or "SUBSCRIBE  FOR MORE TRUE STORIES"
 
 W, H, FPS = 1920, 1080, 24
 BAR = 0
@@ -232,8 +236,8 @@ def make(job, story, timing):
                 endbase = frost(np.full((H, W, 3), 0.06, np.float32), 1.0)
             t = (f - endf) / (END * FPS)
             a = min(1, t / 0.3)
-            tl = text_layer([("UNFROZEN HISTORY", SERIF_B, 76, (W // 2, H // 2 - 10), "mm", a, 2),
-                             ("TRUE STORIES FROM THE COLDEST MOMENTS IN HISTORY", SERIF_B, 30, (W // 2, H // 2 + 64), "mm", a * 0.85, 0)])
+            tl = text_layer([(BRAND, SERIF_B, 76, (W // 2, H // 2 - 10), "mm", a, 2),
+                             (TAGLINE, SERIF_B, 30, (W // 2, H // 2 + 64), "mm", a * 0.85, 0)])
             fr = endbase * 0.75
             fr = fr * (1 - tl[..., 3:]) + tl[..., :3] * tl[..., 3:]
             ff.stdin.write((np.clip(fr, 0, 1) * 255).astype(np.uint8).tobytes())
@@ -270,14 +274,14 @@ def make(job, story, timing):
         sec = f / FPS
         if hook and sec < 4.5:
             a = min(1, sec / 0.5) * min(1, (4.5 - sec) / 0.4)
-            lines += [(hook, SERIF_B, 78, (W // 2, H // 2 - 20), "mm", a, 1), ("UNFROZEN HISTORY", SERIF_B, 30, (W // 2, H // 2 + 56), "mm", a * 0.8, 2)]
+            lines += [(hook, SERIF_B, 78, (W // 2, H // 2 - 20), "mm", a, 1), (BRAND, SERIF_B, 30, (W // 2, H // 2 + 56), "mm", a * 0.8, 2)]
         if b.get("card") and sh["part"] == 0 and sh["i"] > 0:
             a = min(1, max(0, (t - 0.1) / 0.1)) * min(1, max(0, (0.95 - t) / 0.08)) if L < 4 * FPS else min(1, (f - sh["f0"]) / 10) * min(1, max(0, (3.6 * FPS - (f - sh["f0"])) / 10))
             if a > 0:
                 lines += [(b["card"]["title"].upper(), SERIF_B, 54, (150, H - 140), "ls", a, 1), (b["card"].get("sub", "").upper(), SERIF_B, 32, (152, H - 92), "ls", a * 0.85, 1)]
         if sh["i"] in cta:
             a = min(1, (f - sh["f0"]) / 10) if sh["part"] == 0 else 1
-            lines += [("SUBSCRIBE  FOR MORE TRUE STORIES", SERIF_B, 34, (W - 120, 110), "rs", a, 0)]
+            lines += [(CTA_TEXT, SERIF_B, 34, (W - 120, 110), "rs", a, 0)]
         if lines:
             tl = text_layer(lines)
             fr = fr * (1 - tl[..., 3:]) + tl[..., :3] * tl[..., 3:]

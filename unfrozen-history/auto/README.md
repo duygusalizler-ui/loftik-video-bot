@@ -15,3 +15,23 @@ Her video bitince iş klasöründe ek olarak şunlar çıkar (kapatmak için `.e
 - `facebook.txt`: uzun video ve Reels için başlık, açıklama, hashtag ve ilk yorum
 - `facebook_reel.mp4`: videonun ilk ~55 saniyesinden dikey (9:16) Reels fragmanı
 Uzun video olarak `final.mp4`, kapak olarak `thumbnail.jpg` yüklenir. YouTube otomatik yükleme açılsa bile bu iki video silinmez.
+
+## Kanal fabrikası (otomatik, onaysız)
+Cron her 30 dakikada `factory.py` çalıştırır. Kurallar:
+- Her kanal `channels/<kanal>.json`: günler (`days`), üretim başlangıcı (`start`, 07:00), yayın (`publish`, 22:00), haftada en fazla `max_per_week` (2).
+- Aynı anda tek video üretilir. Günde tek kanal.
+- Video adımları: **araştırma ajanı** → senaryo (doğrulanmış bilgi listesiyle) → ses → görseller → **sahne kontrolü** → kurgu → **kesin son kontrol** (bitmiş videonun her sahnesi; hatalı sahne yeniden üretilir, video yeniden kurgulanır) → teknik kontrol → YouTube + Facebook planlama.
+- Kontrol temiz geçmeden planlama yapılmaz. Yetişmezse yayın ertesi gün aynı saate kayar.
+- Bedava kota biterse hata sayılmaz, kota yenilenince devam eder. Diğer hatalar 1 saat arayla 8 kez denenir.
+- Kanal hafızası: `learnings.json` (en fazla 12 öğrenim, tekrar yok), `suggested_topics.json` (rakip izlenmelerinden yeni konu fikirleri).
+
+Komutlar (sunucuda, `cd /home/unfrozen/app/unfrozen-history/auto` içinde):
+- Durum: `sudo -u unfrozen ./venv/bin/python factory.py status`
+- Sırayı beklemeden video başlat: `sudo -u unfrozen ./venv/bin/python factory.py now unfrozen`
+- YouTube izni (kanal başına bir kez): `sudo -u unfrozen ./venv/bin/python get_token.py unfrozen`
+
+## Yeni kanal ekleme
+1. `channels/unfrozen.json` dosyasını kopyala → `channels/<kod>.json`. Değiştir: id, name, days (diğer kanallarla çakışmasın), data_dir, topics, brand, youtube_channel_id, audience, niche, competitor_queries.
+   İstersen: `style_rules` (senaryo tarzı), `image_style` (çizim tarzı), `period_hint`, `end_tagline`, `cta_text`.
+2. Konu listesi: `topics-<kod>.json` (her konuya `facts` = doğrulanmış bilgi listesi; yoksa Wikipedia'dan çıkarılır).
+3. `.env`: `<KOD>_YT_REFRESH_TOKEN` (get_token.py <kod>), `<KOD>_FB_PAGE_ID`, `<KOD>_FB_PAGE_TOKEN`.

@@ -4,7 +4,7 @@
 Gereken .env: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN (get_token.py ile alinir)."""
 import datetime as dt, os, sys
 from zoneinfo import ZoneInfo
-from common import E, jload, jsave, log, telegram
+from common import CH, E, jload, jsave, log, telegram
 
 DAYS = {"MON": 0, "TUE": 1, "WED": 2, "THU": 3, "FRI": 4, "SAT": 5, "SUN": 6}
 
@@ -34,13 +34,13 @@ def next_slot():
     return min(slots)
 
 
-def make(job, meta):
+def make(job, meta, when_ts=None):
     done = os.path.join(job, "uploaded.json")
     if os.path.exists(done):
         return jload(done)
     if not (E("YT_REFRESH_TOKEN") and E("YT_CLIENT_ID")):
         log("YouTube anahtarlari yok: video yuklenmedi (sunucuda hazir bekliyor)")
-        telegram(f"Unfrozen: video hazir ama YouTube anahtari yok, yuklenmedi.\n{meta['title']}")
+        telegram(f"{CH.get('name', 'Unfrozen')}: video hazir ama YouTube anahtari yok, yuklenmedi.\n{meta['title']}")
         return None
     from googleapiclient.http import MediaFileUpload
     yt = service()
@@ -49,10 +49,10 @@ def make(job, meta):
               "containsSyntheticMedia": (E("SYNTHETIC_MEDIA") or "false").lower() == "true"}
     when = None
     if mode == "schedule":
-        when = next_slot()
+        when = dt.datetime.fromtimestamp(when_ts, ZoneInfo(E("PUBLISH_TZ") or "Europe/Istanbul")) if when_ts else next_slot()
         status["publishAt"] = when.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
-    body = {"snippet": {"title": meta["title"], "description": meta["description"], "tags": meta["tags"], "categoryId": "27",
-                        "defaultLanguage": "en", "defaultAudioLanguage": "en"}, "status": status}
+    body = {"snippet": {"title": meta["title"], "description": meta["description"], "tags": meta["tags"], "categoryId": str(CH.get("youtube_category", "27")),
+                        "defaultLanguage": CH.get("language", "en"), "defaultAudioLanguage": CH.get("language", "en")}, "status": status}
     req = yt.videos().insert(part="snippet,status", body=body, media_body=MediaFileUpload(meta["video"], chunksize=8 * 1024 * 1024, resumable=True))
     resp = None
     while resp is None:
@@ -61,7 +61,7 @@ def make(job, meta):
             log(f"yukleniyor %{int(st.progress() * 100)}")
     vid = resp["id"]
     for what, fn in (("kapak", lambda: yt.thumbnails().set(videoId=vid, media_body=MediaFileUpload(meta["thumbnail"])).execute()),
-                     ("altyazi", lambda: yt.captions().insert(part="snippet", body={"snippet": {"videoId": vid, "language": "en", "name": "English"}},
+                     ("altyazi", lambda: yt.captions().insert(part="snippet", body={"snippet": {"videoId": vid, "language": CH.get("language", "en"), "name": "Subtitles"}},
                                                                media_body=MediaFileUpload(meta["srt"], mimetype="application/octet-stream")).execute())):
         try:
             fn()
@@ -69,7 +69,7 @@ def make(job, meta):
             log(f"{what} eklenemedi:", str(e)[:200])
     info = {"id": vid, "url": f"https://youtu.be/{vid}", "mode": mode, "publish_at": when.isoformat() if when else None}
     jsave(done, info)
-    msg = f"Unfrozen yeni video yüklendi: {meta['title']}\n{info['url']}\n" + (
+    msg = f"{CH.get('name', 'Unfrozen')} yeni video yüklendi: {meta['title']}\n{info['url']}\n" + (
         f"Yayın: {when.strftime('%d.%m %H:%M')} (o saate kadar gizli; durdurmak için YouTube Studio'dan planlamayı kaldır)" if when else f"Durum: {status['privacyStatus']}")
     telegram(msg)
     log(msg)

@@ -2,7 +2,7 @@
 Kota dolarsa ertesi gun (UTC) kaldigi yerden devam eder. Yuz gorunurse yumusatilir; kenardaki imza/yazi icin %3 kirpilir.
 Cikti: <is>/img/bNNN.jpg"""
 import base64, json, os, subprocess, sys, time
-from common import E, jload, log
+from common import CH, E, QuotaWait, jload, log
 
 STYLE = ("dark cinematic matte painting, limited palette of icy blue, steel grey and white, with a single warm glowing "
          "ember-orange light source when it fits the scene, painterly brushwork, moody chiaroscuro, historically accurate, "
@@ -12,7 +12,14 @@ WEATHER = {"blizzard": "heavy blizzard, swirling snow", "snow": "falling snow", 
            "indoor": "interior, dim warm light", "thaw": "late spring thaw, melting snow, no falling snow"}
 
 
-class QuotaDone(Exception):
+if CH.get("image_style"):
+    STYLE = CH["image_style"].rstrip() + " Scene: "
+
+
+PERIOD = ", " + (CH.get("period_hint") or "period-accurate details for the true time and place of the story")
+
+
+class QuotaDone(QuotaWait):
     pass
 
 
@@ -23,7 +30,7 @@ def cf(prompt, out, w=1344, h=768):
     model = E("CF_IMAGE_MODEL") or "@cf/black-forest-labs/flux-2-klein-4b"
     r = subprocess.run(["curl", "-s", "-m", "200", "-X", "POST", "-H", f"Authorization: Bearer {tok}",
                         f"https://api.cloudflare.com/client/v4/accounts/{acc}/ai/run/{model}",
-                        "-F", f"prompt={prompt}", "-F", f"width={w}", "-F", f"height={h}"], capture_output=True, text=True)
+                        "--form-string", f"prompt={prompt}", "-F", f"width={w}", "-F", f"height={h}"], capture_output=True, text=True)
     try:
         d = json.loads(r.stdout)
     except Exception:
@@ -65,7 +72,7 @@ def make(job, story):
     log(f"gorseller: {len(beats) - len(todo)}/{len(beats)} hazir, {len(todo)} uretilecek")
     for n, i in enumerate(todo):
         b = beats[i]
-        prompt = STYLE + b["scene"] + ", " + WEATHER.get(b.get("weather"), "") + ", 1840s-1940s period details as fits the story"
+        prompt = STYLE + b["scene"] + ", " + WEATHER.get(b.get("weather"), "") + PERIOD
         out = os.path.join(d, f"b{i:03d}.jpg")
         for a in range(4):
             try:

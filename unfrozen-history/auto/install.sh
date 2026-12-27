@@ -46,12 +46,13 @@ echo "== ayar dosyasi"
 if [ ! -f .env ]; then cp env.example .env; fi
 chown $U:$U .env; chmod 600 .env
 
-echo "== zamanlama (her gun 03:17 TR = 00:17 UTC; yarim is varsa bitirir, haftada VIDEOS_PER_WEEK video)"
+echo "== zamanlama (fabrika her 30 dakikada bir bakar: kanal gunu + saat 07:00 -> uretim, 22:00 -> yayin)"
 CUR="$(crontab -u $U -l 2>/dev/null | grep -v 'unfrozen-history/auto/run.sh' || true)"
-printf '%s\n%s\n' "$CUR" "17 0 * * * $AUTO/run.sh" | sed '/^$/d' | crontab -u $U -
+printf '%s\n%s\n' "$CUR" "*/30 * * * * $AUTO/run.sh" | sed '/^$/d' | crontab -u $U -
 
 echo
 echo "KURULUM TAMAM."
 echo "Simdi anahtarlari yaz:   nano $AUTO/.env"
-echo "YouTube izni:            sudo -u $U $AUTO/venv/bin/python $AUTO/get_token.py   (komutu $AUTO icinde calistir)"
-echo "Ilk videoyu hemen basla: sudo -u $U $AUTO/run.sh --force   (log: $HOME_U/unfrozen-data/logs/)"
+echo "YouTube izni (kanal basina): cd $AUTO && sudo -u $U ./venv/bin/python get_token.py unfrozen"
+echo "Fabrika durumu:          cd $AUTO && sudo -u $U ./venv/bin/python factory.py status"
+echo "Log:                     tail -40 $HOME_U/unfrozen-data/logs/\$(date +%Y%m).log"

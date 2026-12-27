@@ -7,6 +7,10 @@ DATA = os.environ.get("UF_DATA") or os.path.join(os.path.expanduser("~"), "unfro
 os.makedirs(DATA, exist_ok=True)
 
 
+class QuotaWait(Exception):
+    """Bedava gunluk kota bitti: hata sayilmaz, kota yenilenince kaldigi yerden devam edilir."""
+
+
 def load_env():
     p = os.path.join(ROOT, ".env")
     if os.path.exists(p):
@@ -18,6 +22,26 @@ def load_env():
 
 
 load_env()
+
+
+def load_channel():
+    """CHANNEL=<id> ise: channels/<id>.json ayarlarini ve .env'deki <ID>_ ile baslayan anahtarlari (or. UNFROZEN_YT_REFRESH_TOKEN)
+    o kanala ozel olarak etkinlestirir. Kanal yoksa eski tek-kanal davranisi (Unfrozen) aynen devam eder."""
+    cid = os.environ.get("CHANNEL")
+    if not cid:
+        return {}
+    ch = json.load(open(os.path.join(ROOT, "channels", cid + ".json"), encoding="utf-8"))
+    pre = cid.upper() + "_"
+    for k, v in list(os.environ.items()):
+        if k.startswith(pre) and v:
+            os.environ[k[len(pre):]] = v
+    for k, env in (("target_min", "TARGET_MIN"), ("brand", "BRAND"), ("tz", "PUBLISH_TZ"), ("language", "LANG_CODE")):
+        if ch.get(k) is not None:
+            os.environ.setdefault(env, str(ch[k]))
+    return ch
+
+
+CH = load_channel()
 E = os.environ.get
 
 
@@ -134,6 +158,8 @@ def _cloudflare_llm(system, prompt, temperature=0.7, max_tokens=12000):
             last = e
             msg = e.read().decode(errors="ignore")[:200] if hasattr(e, "read") else str(e)[:200]
             log(f"cloudflare yazar deneme {a + 1}/4: {msg}")
+            if getattr(e, "code", None) == 429 and a >= 1:
+                raise QuotaWait("Cloudflare gunluk yazi kotasi bitti")
             time.sleep(10 * (a + 1))
     raise RuntimeError(f"Cloudflare yazar calismadi: {last}")
 

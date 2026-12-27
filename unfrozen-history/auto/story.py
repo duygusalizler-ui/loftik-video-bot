@@ -3,7 +3,7 @@ Cikti: <is>/story.json  {title, title_alt, thumb_hook, description, tags, pinned
 beat: {text, scene, weather, chapter, card?}
 """
 import os, re, sys
-from common import DATA, ROOT, E, gemini, jload, jsave, log
+from common import CH, DATA, ROOT, E, gemini, jload, jsave, log
 
 WPM = 140  # anlatim hizi (kelime/dk)
 
@@ -16,6 +16,9 @@ ACCURACY (red lines): only well documented facts (dates, places, numbers, distan
 Strict chronology: every real event in its true order and season. Never invent a named person, officer or quote. Never add vehicles, animals, objects or travel that could not be there at that place and season;
 if unsure, stay general ("a rescuer", "one survivor later wrote"). Same number said twice must match.
 No gore in detail, respectful about death, no hate symbols, no politics of today. Numbers written as words for the voice."""
+
+if CH.get("style_rules"):
+    STYLE_RULES = CH["style_rules"]
 
 OUTLINE = STYLE_RULES + """
 TASK: plan a {minutes}-minute documentary (about {words} words) on the topic. 8 to 12 chapters in true chronological order.
@@ -114,11 +117,19 @@ def make(job):
     path = os.path.join(job, "story.json")
     if os.path.exists(path):
         return jload(path)
-    t = pick_topic()
+    res = jload(os.path.join(job, "research.json"))  # arastirma ajani konu/baslik/aci/kaynak secti mi
+    t = res["topic"] if res else pick_topic()
     minutes = int(E("TARGET_MIN") or 20)
     log("konu:", t["topic"], f"({minutes} dk)")
     fb = facts_block(t)
-    plan = gemini(OUTLINE.format(minutes=minutes, words=minutes * WPM), f"Topic: {t['topic']}\n{t.get('hint', '')}\n{fb}")
+    extra_plan = ""
+    if res:
+        extra_plan = (f"\nThe title is already chosen: \"{res['title']}\" (thumbnail text: \"{res['thumb_hook']}\"). The video must deliver"
+                      f" exactly what this title promises, early and clearly.\nStorytelling angle: {res.get('angle', '')}\n"
+                      "CHANNEL LEARNINGS (follow them):\n" + "\n".join(f"- {x}" for x in res.get("learnings", [])))
+    plan = gemini(OUTLINE.format(minutes=minutes, words=minutes * WPM), f"Topic: {t['topic']}\n{t.get('hint', '')}\n{fb}{extra_plan}")
+    if res:
+        plan.update(title=res["title"], title_alt=res["title_alt"], thumb_hook=res["thumb_hook"] or plan.get("thumb_hook"))
     chs = plan["chapters"]
     tw = sum(max(150, int(c.get("words", 300))) for c in chs)
     scale = minutes * WPM / tw
