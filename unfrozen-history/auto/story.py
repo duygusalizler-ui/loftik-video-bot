@@ -33,7 +33,7 @@ Opening chapter starts with a 2-3 sentence second-person hook that drops the vie
 Return JSON: {{"title": "50-70 chars, curiosity, plain words a 60-year-old would click",
 "title_alt": "a different title for A/B", "thumb_hook": "2-4 WORDS for the thumbnail",
 "description": "3 short paragraphs (hook, what you will see, question for comments)", "tags": ["15-20 tags"],
-"pinned_comment": "one question", "sources": ["4-6 real well-known books or archives: author - title (year)"],
+"pinned_comment": "one short question (max 20 words, no links) that starts a friendly debate among viewers, e.g. what would you have done", "sources": ["4-6 real well-known books or archives: author - title (year)"],
 "chapters": [{{"title": "...", "sub": "Place, Month Year", "summary": "what happens, key facts with dates", "words": 300}}]}}"""
 
 CHAPTER = STYLE_RULES + """

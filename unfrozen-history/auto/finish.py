@@ -59,26 +59,29 @@ def srt(beats, ranges):
     return "\n".join(out)
 
 
-def thumbnail(job, story):
-    """Kapak: ozel sahne (Cloudflare) + buyuk yazi. Uretilemezse ilk gorselden."""
+def thumbnail(job, story, idx=1, hook=None, scene=None):
+    """Kapak: ozel sahne (Cloudflare) + buyuk yazi. idx 1 = yuklenen kapak; 2-3 = YouTube 'Test ve Karsilastir' icin alternatifler.
+    Uretilemezse videodan bir sahne kullanilir."""
     from PIL import Image, ImageDraw, ImageFont, ImageFilter
     import images
-    p = os.path.join(job, "thumb_bg.jpg")
+    beats = story["beats"]
+    scene = scene or beats[0]["scene"]
+    p = os.path.join(job, "thumb_bg.jpg" if idx == 1 else f"thumb_bg{idx}.jpg")
     if not os.path.exists(p):
         try:
             vb = images.bible(job, story).get("bible", "")
-            images.cf(images.STYLE + (f"[Visual identity: {vb}] " if vb else "") + "dramatic close cinematic shot for a documentary thumbnail, " + story["beats"][0]["scene"]
+            images.cf(images.STYLE + (f"[Visual identity: {vb}] " if vb else "") + "dramatic close cinematic shot for a documentary thumbnail, " + scene
                       + ", strong contrast, subject on the right third, empty dark space on the left", p, 1344, 768)
             images.soften_faces(p)
         except Exception as e:
-            log("kapak gorseli uretilemedi, ilk sahne kullaniliyor:", e)
-            p = os.path.join(job, "img", "b000.jpg")
+            log("kapak gorseli uretilemedi, videodan sahne kullaniliyor:", e)
+            p = os.path.join(job, "img", f"b{min(len(beats) - 1, (idx - 1) * len(beats) // 3):03d}.jpg")
     im = Image.open(p).convert("RGB").resize((1280, 720))
     dark = Image.new("RGB", im.size, (5, 10, 18))
     mask = Image.linear_gradient("L").rotate(90).resize(im.size)  # soldan saga koyuluk
     im = Image.composite(im, dark, mask.point(lambda v: min(255, int(v * 1.6))))
     d = ImageDraw.Draw(im)
-    words = (story.get("thumb_hook") or story["title"]).upper().split()
+    words = (hook or story.get("thumb_hook") or story["title"]).upper().split()
     lines, cur = [], ""
     f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 120)
     for w in words:
@@ -95,9 +98,27 @@ def thumbnail(job, story):
         col = (255, 196, 64) if i == len(lines) - 1 else (245, 248, 252)
         d.text((60, y), ln, font=f, fill=col, stroke_width=8, stroke_fill=(5, 8, 14))
         y += size * 1.08
-    out = os.path.join(job, "thumbnail.jpg")
+    out = os.path.join(job, "thumbnail.jpg" if idx == 1 else f"thumbnail_{idx}.jpg")
     im.save(out, quality=92)
     return out
+
+
+def variants(job, story):
+    """Test ve Karsilastir icin 3 baslik + 3 kapak. Basliklar arastirma ajaninin dogrulanmis adaylarindan."""
+    res = jload(os.path.join(job, "research.json"), {}) or {}
+    titles = [story["title"]] + [c["title"] for c in res.get("candidates", []) if c.get("title") and c["title"] != story["title"]]
+    if story.get("title_alt") and story["title_alt"] not in titles:
+        titles.insert(1, story["title_alt"])
+    hooks = [story.get("thumb_hook")] + [c.get("thumb_hook") for c in res.get("candidates", []) if c.get("thumb_hook")]
+    hooks = [h for i, h in enumerate(hooks) if h and h not in hooks[:i]]
+    beats = story["beats"]
+    thumbs = [os.path.join(job, "thumbnail.jpg")]
+    for idx, frac in ((2, 0.4), (3, 0.7)):
+        try:
+            thumbs.append(thumbnail(job, story, idx, hooks[idx - 1] if len(hooks) >= idx else None, beats[int(len(beats) * frac)]["scene"]))
+        except Exception as e:
+            log(f"kapak {idx} yapilamadi:", str(e)[:150])
+    return titles[:3], thumbs
 
 
 def make(job, story, timing):
@@ -152,7 +173,12 @@ def make(job, story, timing):
             "tags": story.get("tags", [])[:30], "pinned_comment": story.get("pinned_comment", ""), "thumbnail": thumb,
             "srt": os.path.join(job, "subtitles_en.srt"), "video": final, "minutes": round(dur(final) / 60, 1)}
     jsave(os.path.join(job, "meta.json"), meta)
+    titles, thumbs = variants(job, story)
+    meta["test_titles"], meta["test_thumbnails"] = titles, thumbs
+    jsave(os.path.join(job, "meta.json"), meta)
     open(os.path.join(job, "youtube.txt"), "w", encoding="utf-8").write(
+        "TEST & COMPARE (Studio > video > Test ve Karsilastir):\n" + "\n".join(f"  TITLE {chr(65 + i)}: {t}" for i, t in enumerate(titles))
+        + "\n" + "\n".join(f"  THUMBNAIL {chr(65 + i)}: {os.path.basename(t)}" for i, t in enumerate(thumbs)) + "\n\n"
         f"TITLE: {meta['title']}\nTITLE B: {meta['title_alt']}\n\n{meta['description']}\n\nTAGS: {', '.join(meta['tags'])}\n\n"
         f"PINNED COMMENT: {meta['pinned_comment']}\n")
     log(f"bitti: {meta['minutes']} dk, {final}")

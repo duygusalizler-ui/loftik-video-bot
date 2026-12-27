@@ -104,6 +104,15 @@ def tick():
     return 0
 
 
+def comments():
+    """Yayina giren videolara tartisma yorumu (uretimden bagimsiz, ayri kilitle her 15 dk)."""
+    for c in channels():
+        for j in jobs(c):
+            if os.path.exists(os.path.join(j, "uploaded.json")) and not os.path.exists(os.path.join(j, "comment.json")):
+                env = dict(os.environ, CHANNEL=c["id"], UF_DATA=c["_data"])
+                subprocess.run([sys.executable, os.path.join(ROOT, "community.py"), j], env=env, cwd=ROOT)
+
+
 def status():
     for c in channels():
         j = open_job(c)
@@ -120,6 +129,8 @@ def status():
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "status":
         status()
+    elif len(sys.argv) > 1 and sys.argv[1] == "comments":
+        comments()
     elif len(sys.argv) > 2 and sys.argv[1] == "now":
         c = next(x for x in channels() if x["id"] == sys.argv[2])
         if open_job(c):
