@@ -228,10 +228,11 @@
     32544547,
     10838973,
     36121834,
-    26871287
+    26871287,
+    17029738,
+    35481318
   ],
   "themes": [
-    "walks",
     "owner_love",
     "everyday_moments",
     "senior_dog",
@@ -250,7 +251,8 @@
     "paws",
     "puppy_to_senior",
     "walks",
-    "owner_love"
+    "owner_love",
+    "everyday_moments"
   ],
   "runs": [
     {
@@ -1176,6 +1178,14 @@
       "stock": [
         "https://www.pexels.com/video/golden-retriever-relaxing-outdoors-on-a-sunny-day-36121834/",
         "https://www.pexels.com/video/a-dog-laying-on-a-couch-with-a-blanket-over-it-26871287/"
+      ]
+    },
+    {
+      "at": "20261227_195259",
+      "theme": "everyday_moments",
+      "stock": [
+        "https://www.pexels.com/video/a-yellow-dog-sitting-on-the-floor-with-its-mouth-open-17029738/",
+        "https://www.pexels.com/video/dog-walking-on-coastal-pathway-by-the-ocean-35481318/"
       ]
     }
   ]
