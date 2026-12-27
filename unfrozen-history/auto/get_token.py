@@ -12,7 +12,7 @@ if not (cid and sec):
 redirect = "http://localhost:8080/"
 url = "https://accounts.google.com/o/oauth2/v2/auth?" + urllib.parse.urlencode({
     "client_id": cid, "redirect_uri": redirect, "response_type": "code", "access_type": "offline", "prompt": "consent",
-    "scope": "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.force-ssl"})
+    "scope": "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.force-ssl https://www.googleapis.com/auth/yt-analytics.readonly"})
 print(f"\n1) Bu linki BILGISAYARINDAKI tarayicida ac, {CH.get('name', 'Unfrozen History')} kanalinin hesabini/kanalini sec, izin ver:\n")
 print(url)
 print("\n2) Sonunda 'bu siteye ulasilamiyor' sayfasi acilacak (normal). Adres cubugundaki TUM adresi kopyala ve buraya yapistir:")

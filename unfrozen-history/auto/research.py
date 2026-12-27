@@ -15,6 +15,7 @@ You receive: the channel's own videos with views, the most viewed videos in the 
 and a numbered list of CANDIDATE topics. Goal: long-form documentaries that get many views and long watch time, without copying anyone.
 1) Update LEARNINGS: at most 12 short, concrete, non-repeating rules (merge duplicates, drop weak or outdated ones, keep proven ones).
    Base them only on evidence (what got views on this channel and in the niche: topics, title patterns, angles, storytelling).
+   If OWN CHANNEL ANALYTICS is given, weigh "% watched" and "subscribers gained" more than raw views.
    The video length is fixed by the channel ({minutes} minutes): never write rules about video length.
 2) Pick the ONE candidate most likely to get the most views now (index). Prefer candidates marked facts=yes.
 3) Suggest up to 5 NEW topic ideas in the niche that are proven by competitor views but not yet covered (real, well documented events).
@@ -106,12 +107,18 @@ def make(job):
     comp.sort(key=lambda v: -v["views"])
     log(f"arastirma: kendi kanal {len(own)} video, rakip {len(comp)} video")
     learn = jload(os.path.join(DATA, "learnings.json"), [])
+    import analytics
+    deep = analytics.videos()
+    if deep:
+        log(f"arastirma: kanal analizi {len(deep)} video (izlenme yuzdesi, sure, abone)")
     cands = candidates()
     if not cands:
         raise RuntimeError("islenecek konu kalmadi (topics.json / suggested_topics.json)")
     clist = "\n".join(f"{i}: {c['topic']} (facts={'yes' if c.get('facts') else 'no'})" for i, c in enumerate(cands[:30]))
     st = gemini(STRATEGY.format(name=name, niche=niche, audience=aud, minutes=E("TARGET_MIN") or 20),
-                f"OWN VIDEOS (newest first):\n{fmt(own, 30)}\n\nMOST VIEWED IN THE NICHE:\n{fmt(comp, 25)}\n\nLEARNINGS:\n"
+                f"OWN VIDEOS (newest first):\n{fmt(own, 30)}\n\n"
+                + (f"OWN CHANNEL ANALYTICS (most important: % watched and subscribers gained show what truly works):\n{analytics.fmt(deep)}\n\n" if deep else "")
+                + f"MOST VIEWED IN THE NICHE:\n{fmt(comp, 25)}\n\nLEARNINGS:\n"
                 + ("\n".join(f"- {x}" for x in learn) or "- (none yet)") + f"\n\nCANDIDATES:\n{clist}", temperature=0.4)
     if st.get("learnings"):
         jsave(os.path.join(DATA, "learnings.json"), [str(x) for x in st["learnings"]][:12])
