@@ -53,7 +53,8 @@ def make(job, story, timing, meta):
                   "Narration uses a synthetic voice.")
     long_desc = "\n".join(x for x in [
         story.get("description", "").strip(), "",
-        CH.get("follow_line") or "Follow the page for a new true winter survival story every week.", "",
+        CH.get("follow_line") or "Follow the page for a new true winter survival story every week.",
+        (f"Watch all episodes on YouTube: {CH['youtube_url']}" if CH.get("youtube_url") else None), "",
         "Sources:", *[f"- {s}" for s in story.get("sources", [])], "",
         disclosure, music, "", tags] if x is not None)
     hook = (story.get("description") or story["title"]).strip().split("\n")[0]

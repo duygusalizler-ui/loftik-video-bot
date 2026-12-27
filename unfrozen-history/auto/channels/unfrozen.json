@@ -3,7 +3,10 @@
  "name": "Unfrozen History",
  "enabled": true,
  "language": "en",
- "days": ["TUE", "FRI"],
+ "days": [
+  "TUE",
+  "FRI"
+ ],
  "start": "07:00",
  "publish": "22:00",
  "tz": "Europe/Istanbul",
@@ -15,7 +18,14 @@
  "youtube_channel_id": "UCX315Yyx6vitoLdvVcekshw",
  "audience": "men 55+ in the USA, UK and Canada, often watching on TV",
  "niche": "true winter and survival history documentaries: blizzards, polar expeditions, frozen sieges, winter wars, gold rushes in the snow",
- "competitor_queries": ["winter survival history documentary", "what if you were there history", "frozen expedition true story documentary",
-                        "deadliest winter in history documentary", "polar expedition survival documentary"],
- "facebook": true
+ "competitor_queries": [
+  "winter survival history documentary",
+  "what if you were there history",
+  "frozen expedition true story documentary",
+  "deadliest winter in history documentary",
+  "polar expedition survival documentary"
+ ],
+ "facebook": true,
+ "facebook_url": "https://www.facebook.com/unfrozenhistory",
+ "youtube_url": "https://www.youtube.com/channel/UCX315Yyx6vitoLdvVcekshw"
 }

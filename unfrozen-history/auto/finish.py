@@ -142,7 +142,7 @@ def make(job, story, timing):
         if b.get("card"):
             t = 0 if not chapters else t0
             chapters.append(f"{int(t // 60)}:{int(t % 60):02d} {b['card']['title']}")
-    desc = [story.get("description", "").strip(), "", "Chapters", *chapters, "", "Sources", *[f"- {s}" for s in story.get("sources", [])], "",
+    desc = [story.get("description", "").strip(), ""] + ([f"Follow us on Facebook: {CH['facebook_url']}", ""] if CH.get("facebook_url") else []) + ["Chapters", *chapters, "", "Sources", *[f"- {s}" for s in story.get("sources", [])], "",
             CH.get("disclosure") or ("Illustrations are AI-generated reconstructions based on historical records; the events, places and dates are real. "
             "Narration uses a synthetic voice.")]
     if story.get("_music"):
