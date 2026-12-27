@@ -1,14 +1,111 @@
 [
- {"topic": "The Donner Party, Sierra Nevada 1846-47", "hint": "Truckee Lake camps, Forlorn Hope snowshoe party (Dec 1846), relief parties Feb-Apr 1847, about half survived."},
- {"topic": "The 1925 Serum Run to Nome", "hint": "Diphtheria outbreak, 20 mushers and about 150 dogs relayed antitoxin about 674 miles in 5.5 days, Togo and Balto, -50F."},
- {"topic": "The Children's Blizzard of January 1888", "hint": "Great Plains, Jan 12 1888, sudden storm after a warm morning, schoolchildren caught walking home."},
- {"topic": "Shackleton's Endurance Expedition 1914-1917", "hint": "Ship crushed in Weddell Sea ice, camps on floes, Elephant Island, James Caird voyage to South Georgia, all 28 survived."},
- {"topic": "Napoleon's Retreat from Moscow 1812", "hint": "October-December 1812, Berezina crossing, extreme cold, Grande Armee losses."},
- {"topic": "The Klondike Gold Rush and the Chilkoot Pass 1897-98", "hint": "Portland arrives Seattle July 1897, one-ton rule, Golden Stairs, Lake Bennett boat building, Miles Canyon, Dawson."},
- {"topic": "The Siege of Leningrad and the Road of Life 1941-44", "hint": "Ice road over Lake Ladoga, winter 1941-42 rations, evacuation, respectful tone."},
- {"topic": "The Winter War: Finland vs the Soviet Union 1939-40", "hint": "Ski troops, Suomussalmi, Raate road, Mannerheim Line, -40C; no hate symbols."},
- {"topic": "The Great Blizzard of 1888 (New York)", "hint": "March 1888 East Coast, 40-50 inch snow, drifts, telegraph lines down, led to subways."},
- {"topic": "Franklin's Lost Expedition 1845", "hint": "Erebus and Terror trapped in ice near King William Island, later searches, Inuit testimony; avoid unproven claims."},
- {"topic": "Washington's Army at Valley Forge 1777-78", "hint": "Winter encampment, huts, shortages, von Steuben drills; avoid myths stated as facts."},
- {"topic": "The Dyatlov Pass Incident 1959", "hint": "Nine hikers in the northern Urals, tent cut from inside, official findings; present theories carefully as theories."}
+ {
+  "topic": "The Donner Party, Sierra Nevada 1846-47",
+  "hint": "Truckee Lake camps, Forlorn Hope snowshoe party (Dec 1846), relief parties Feb-Apr 1847, about half survived.",
+  "facts": [
+   "The Donner and Reed families left Springfield, Illinois, in April 1846 and joined the wagon trains leaving Independence, Missouri, in May 1846.",
+   "On July 20, 1846, at the Little Sandy River in present-day Wyoming, the group chose the untested Hastings Cutoff and elected George Donner as captain.",
+   "Clearing a wagon road through the Wasatch Mountains took weeks; crossing the Great Salt Lake Desert (promised as about 40 miles, really about 80) took about six days and cost many oxen. James Reed abandoned wagons there.",
+   "On October 5, 1846, along the Humboldt River, James Reed killed teamster John Snyder in a quarrel and was banished from the company; he rode ahead to California.",
+   "Heavy snow closed the pass at the start of November 1846. Most of the party camped at Truckee Lake (today Donner Lake) in cabins and shelters; the Donner families camped at Alder Creek, about six miles away.",
+   "About 81 people were trapped at the two camps.",
+   "Patrick Breen kept a diary at the lake camp from November 20, 1846, to March 1, 1847.",
+   "On December 16, 1846, seventeen people set out on improvised snowshoes (later called the Forlorn Hope); two turned back, fifteen went on. Seven of the fifteen survived (two men and five women). William Eddy reached a ranch in the Sacramento Valley in mid-January 1847.",
+   "The First Relief reached the lake camp on February 18-19, 1847, and led a group of about two dozen people out.",
+   "The Second Relief, led by James Reed, reached the camps around March 1, 1847.",
+   "The Third Relief arrived in mid-March 1847; the last rescue party arrived in April 1847 and found Lewis Keseberg as the only survivor left at the camps.",
+   "George Donner died at Alder Creek; his wife Tamsen Donner stayed with him and also died.",
+   "Some of the starving survivors ate the bodies of those who had already died. Mention this only briefly and respectfully.",
+   "Of the 87 people in the company, 48 survived.",
+   "The pass and the lake are now named after the Donners. The Pioneer Monument at Donner Memorial State Park was dedicated in 1918; its pedestal is 22 feet tall, said to match the depth of the snow that winter."
+  ]
+ },
+ {
+  "topic": "The 1925 Serum Run to Nome",
+  "hint": "Diphtheria outbreak, 20 mushers and about 150 dogs relayed antitoxin about 674 miles in 5.5 days, Togo and Balto, -50F.",
+  "facts": [
+   "In January 1925 diphtheria broke out in Nome, Alaska; Dr. Curtis Welch was the town's doctor and the old antitoxin had expired.",
+   "About 300,000 units of antitoxin were sent by train from Anchorage to Nenana, where the railroad ended.",
+   "The dog-sled relay began at Nenana on the night of January 27, 1925, and reached Nome early on February 2, 1925, about five and a half days (roughly 127 hours) later.",
+   "About 20 mushers and about 150 dogs carried the serum about 674 miles.",
+   "Temperatures along the trail fell to around fifty below zero Fahrenheit, with strong winds.",
+   "Leonhard Seppala and his lead dog Togo ran the longest and most dangerous stretch, including a crossing of the frozen Norton Sound.",
+   "Gunnar Kaasen and his lead dog Balto ran the final leg into Nome.",
+   "A statue of Balto was unveiled in New York's Central Park in December 1925."
+  ]
+ },
+ {
+  "topic": "The Children's Blizzard of January 1888",
+  "hint": "Great Plains, Jan 12 1888, sudden storm after a warm morning, schoolchildren caught walking home.",
+  "facts": [
+   "On January 12, 1888, a sudden blizzard struck the northern Great Plains, especially Dakota Territory and Nebraska.",
+   "The morning had been unusually mild, so many children walked to school and many adults worked outside without heavy coats.",
+   "The storm arrived around midday or in the afternoon with fine, wind-driven snow, near-zero visibility and a very fast temperature drop; that night temperatures fell far below zero Fahrenheit.",
+   "Many deaths happened as children and teachers tried to get home, or as farmers went out to their animals.",
+   "Estimates of the dead range from about 235 to around 500 people; many were children.",
+   "Many of the victims were recent immigrants from Germany, Scandinavia and other parts of Europe who had settled on the prairie.",
+   "The weather service of the day (the Army Signal Corps) issued warnings, but they reached few people in time.",
+   "David Laskin's book The Children's Blizzard (2004) is the best-known modern history of the storm."
+  ]
+ },
+ {
+  "topic": "Shackleton's Endurance Expedition 1914-1917",
+  "hint": "Ship crushed in Weddell Sea ice, camps on floes, Elephant Island, James Caird voyage to South Georgia, all 28 survived.",
+  "facts": [
+   "Ernest Shackleton's Imperial Trans-Antarctic Expedition aimed to cross Antarctica on foot.",
+   "Endurance left South Georgia on December 5, 1914, and was trapped in the pack ice of the Weddell Sea in January 1915.",
+   "The ship drifted with the ice for months. It was crushed and abandoned on October 27, 1915, and sank on November 21, 1915.",
+   "The 28 men camped on the drifting ice (Ocean Camp, then Patience Camp) with three lifeboats.",
+   "On April 9, 1916, they launched the boats and reached Elephant Island on April 15, 1916: the first solid ground in about 497 days.",
+   "On April 24, 1916, Shackleton and five men sailed the lifeboat James Caird about 800 miles to South Georgia, landing at King Haakon Bay on May 10, 1916.",
+   "Shackleton, Frank Worsley and Tom Crean then crossed the unmapped mountains of South Georgia in about 36 hours and reached the whaling station at Stromness on May 20, 1916.",
+   "After several failed attempts, the 22 men on Elephant Island were rescued on August 30, 1916, by the Chilean tug Yelcho.",
+   "All 28 men of the Endurance party survived.",
+   "The wreck of Endurance was found in March 2022 at a depth of about 3,000 meters."
+  ]
+ },
+ {
+  "topic": "Napoleon's Retreat from Moscow 1812",
+  "hint": "October-December 1812, Berezina crossing, extreme cold, Grande Armee losses.",
+  "facts": [
+   "Napoleon's Grande Armee crossed the Neman River into Russia on June 24, 1812, with roughly 450,000 men in the main force, and more in other corps and reinforcements.",
+   "The Battle of Borodino was fought on September 7, 1812.",
+   "Napoleon entered Moscow on September 14, 1812; great fires burned much of the city in the following days.",
+   "With no Russian offer of peace, the army left Moscow on October 19, 1812.",
+   "The first heavy frosts and snow came in early November 1812; horses died in great numbers and much artillery and baggage was abandoned.",
+   "The army reached Smolensk in early-to-mid November 1812, where it found far fewer supplies than hoped.",
+   "The crossing of the Berezina River on improvised bridges built by engineers took place from November 26 to 29, 1812; many stragglers were left behind when the bridges were burned.",
+   "Napoleon left the army on December 5, 1812, and hurried back to Paris.",
+   "In early December 1812 temperatures fell to around minus thirty degrees Celsius or lower.",
+   "Only a small fraction of the men who entered Russia came back across the Neman in December 1812; most estimates are in the tens of thousands."
+  ]
+ },
+ {
+  "topic": "The Klondike Gold Rush and the Chilkoot Pass 1897-98",
+  "hint": "Portland arrives Seattle July 1897, one-ton rule, Golden Stairs, Lake Bennett boat building, Miles Canyon, Dawson."
+ },
+ {
+  "topic": "The Siege of Leningrad and the Road of Life 1941-44",
+  "hint": "Ice road over Lake Ladoga, winter 1941-42 rations, evacuation, respectful tone."
+ },
+ {
+  "topic": "The Winter War: Finland vs the Soviet Union 1939-40",
+  "hint": "Ski troops, Suomussalmi, Raate road, Mannerheim Line, -40C; no hate symbols."
+ },
+ {
+  "topic": "The Great Blizzard of 1888 (New York)",
+  "hint": "March 1888 East Coast, 40-50 inch snow, drifts, telegraph lines down, led to subways."
+ },
+ {
+  "topic": "Franklin's Lost Expedition 1845",
+  "hint": "Erebus and Terror trapped in ice near King William Island, later searches, Inuit testimony; avoid unproven claims."
+ },
+ {
+  "topic": "Washington's Army at Valley Forge 1777-78",
+  "hint": "Winter encampment, huts, shortages, von Steuben drills; avoid myths stated as facts."
+ },
+ {
+  "topic": "The Dyatlov Pass Incident 1959",
+  "hint": "Nine hikers in the northern Urals, tent cut from inside, official findings; present theories carefully as theories."
+ }
 ]

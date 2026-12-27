@@ -28,6 +28,7 @@ Return JSON: {{"title": "50-70 chars, curiosity, plain words a 60-year-old would
 
 CHAPTER = STYLE_RULES + """
 TASK: write chapter {n} of {total} of the documentary "{title}". Chapter: "{ctitle}" ({csub}). Plan: {summary}
+{facts}
 Previous chapter ended with: "{prev}". Write about {words} words, split into beats. Each beat = 1-3 sentences (10-35 words).
 {extra}
 For EVERY beat also write "scene": a concrete visual description for an illustrator of exactly what is on screen during that sentence:
@@ -39,6 +40,7 @@ fire, maps on a table), groups, single figures, interiors. Two beats in a row mu
 Return JSON: {{"beats": [{{"text": "...", "scene": "...", "weather": "snow"}}]}}"""
 
 FACTCHECK = """You are a strict but fair history fact-checker for a documentary. Numbered narration lines follow.
+{facts}
 Report ONLY clear factual errors: a wrong date/place/number/distance/price/temperature, an event out of true chronological order,
 an internal contradiction, a named person with the wrong role/place/time or who did not exist, an invented quote, an anachronism.
 Do NOT report style, wording, tone, vagueness, or lines that are already correct or safely general. Do not rephrase correct lines.
@@ -46,14 +48,33 @@ For each real error give a corrected replacement for the WHOLE line (same length
 (prefer general over guessing). Return JSON: {"issues": [{"line": 12, "problem": "...", "fix": "full corrected line"}]}
 Empty list if none."""
 
+FACTS_HEAD = """VERIFIED FACTS (ground truth, checked by a human editor). Every specific date, number, distance, temperature, place and named
+person in the narration must come from this list. If a detail is not in the list, tell it in general words without a number, date
+or name. Never contradict this list."""
+
+FC_FACTS = """Use the VERIFIED FACTS as ground truth, NOT your memory. Report a line if it contradicts them, or if it states a specific
+date, number, named person or quote that the facts do not support (fix: say it in general words). Do NOT change a line that agrees
+with the facts."""
+
+
+def facts_block(t):
+    fs = t.get("facts") or []
+    return (FACTS_HEAD + "\n" + "\n".join(f"- {f}" for f in fs)) if fs else ""
+
 
 def pick_topic():
     hist = jload(os.path.join(DATA, "history.json"), [])
     done = {h["topic"].lower() for h in hist}
     topics = jload(os.path.join(DATA, "topics.json")) or jload(os.path.join(ROOT, "topics.json"), [])
-    for t in topics:
-        if t["topic"].lower() not in done:
+    # sifir hata: dogrulanmis bilgi listesi (facts) olan konular once; listesiz konu sadece ALLOW_NO_FACTS=yes ise
+    left = [t for t in topics if t["topic"].lower() not in done]
+    for t in left:
+        if t.get("facts"):
             return t
+    if left and (E("ALLOW_NO_FACTS") or "no") == "yes":
+        return left[0]
+    if left:
+        sys.exit("HATA: dogrulanmis bilgi listesi (facts) olan konu kalmadi; topics.json'a facts ekle")
     sys.exit("HATA: islenmemis konu kalmadi (topics.json)")
 
 
@@ -61,7 +82,7 @@ def words(s):
     return len(s.split())
 
 
-def fact_check(beats):
+def fact_check(beats, facts=""):
     """En fazla 5 tur. Her duzeltme 'daha guvenli' metindir; son turun duzeltmeleri de uygulanir ve kabul edilir
     (denetci kendi duzelttigi satirlari tekrar tekrar degistirip donmesin diye ayni satir en fazla 2 kez degisir)."""
     log_, touched = [], {}
@@ -69,7 +90,8 @@ def fact_check(beats):
         issues_all = []
         for start in range(0, len(beats), 60):  # uzun metin parca parca denetlenir
             chunk = "\n".join(f"{i}: {beats[i]['text']}" for i in range(start, min(len(beats), start + 60)))
-            res = gemini(FACTCHECK, chunk, temperature=0.1).get("issues", [])
+            sysmsg = FACTCHECK.replace("{facts}", (facts + "\n" + FC_FACTS) if facts else "")
+            res = gemini(sysmsg, chunk, temperature=0.1).get("issues", [])
             for x in res:
                 if isinstance(x, dict) and isinstance(x.get("line"), int) and 0 <= x["line"] < len(beats) and str(x.get("fix", "")).strip():
                     fix = " ".join(str(x["fix"]).split())
@@ -94,7 +116,8 @@ def make(job):
     t = pick_topic()
     minutes = int(E("TARGET_MIN") or 20)
     log("konu:", t["topic"], f"({minutes} dk)")
-    plan = gemini(OUTLINE.format(minutes=minutes, words=minutes * WPM), f"Topic: {t['topic']}\n{t.get('hint', '')}")
+    fb = facts_block(t)
+    plan = gemini(OUTLINE.format(minutes=minutes, words=minutes * WPM), f"Topic: {t['topic']}\n{t.get('hint', '')}\n{fb}")
     chs = plan["chapters"]
     tw = sum(max(150, int(c.get("words", 300))) for c in chs)
     scale = minutes * WPM / tw
@@ -110,7 +133,7 @@ def make(job):
                          "(never use the word kill). End with a quiet reflective line that echoes the opening.")
         cw = int(max(150, int(c.get("words", 300))) * scale)
         out = gemini(CHAPTER.format(n=n, total=len(chs), title=plan["title"], ctitle=c["title"], csub=c.get("sub", ""),
-                                    summary=c.get("summary", ""), prev=prev, words=cw, extra=" ".join(extra)), "Write it now.")
+                                    summary=c.get("summary", ""), facts=fb, prev=prev, words=cw, extra=" ".join(extra)), "Write it now.")
         bs = [b for b in out.get("beats", []) if str(b.get("text", "")).strip() and str(b.get("scene", "")).strip()]
         if not bs:
             raise RuntimeError(f"bolum {n} bos geldi")
@@ -123,7 +146,7 @@ def make(job):
         beats += bs
         prev = bs[-1]["text"]
         log(f"bolum {n}/{len(chs)}: {len(bs)} beat, {sum(words(b['text']) for b in bs)} kelime")
-    fc = fact_check(beats)
+    fc = fact_check(beats, fb)
     total = sum(words(b["text"]) for b in beats)
     if total < minutes * WPM * 0.7:
         raise RuntimeError(f"metin cok kisa ({total} kelime)")

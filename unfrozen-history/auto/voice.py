@@ -86,9 +86,14 @@ def make(job, story):
     # kelime zamani
     from faster_whisper import WhisperModel
     m = WhisperModel(E("WHISPER_MODEL") or "base.en", device="cpu", compute_type="int8", cpu_threads=2)
-    segs, info = m.transcribe(wav, word_timestamps=True, vad_filter=False, beam_size=1)
+    # sesi ffmpeg ile kendimiz cozeriz (faster-whisper'in PyAV surum uyumsuzlugundan bagimsiz)
+    import numpy as np
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", wav, "-f", "f32le", "-ac", "1", "-ar", "16000", "-"],
+                         capture_output=True, check=True).stdout
+    audio = np.frombuffer(raw, dtype=np.float32)
+    segs, info = m.transcribe(audio, word_timestamps=True, vad_filter=False, beam_size=1)
     ws = [(norm(w.word), w.start, w.end) for s in segs for w in s.words if norm(w.word)]
-    total = info.duration
+    total = len(audio) / 16000.0
     # beat'leri kelime sirasiyla hizala (sayilar yaziyla oldugu icin kelime sayilari yakin; kucuk kaymalar tolere edilir)
     times, wi = [], 0
     for b in story["beats"]:
