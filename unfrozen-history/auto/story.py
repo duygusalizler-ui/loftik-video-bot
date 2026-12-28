@@ -33,7 +33,7 @@ Opening chapter starts with a 2-3 sentence second-person hook that drops the vie
 Return JSON: {{"title": "50-70 chars, curiosity, plain words a 60-year-old would click",
 "title_alt": "a different title for A/B", "thumb_hook": "2-4 WORDS for the thumbnail",
 "description": "3 short paragraphs (hook, what you will see, question for comments)", "tags": ["15-20 tags"],
-"pinned_comment": "one short question (max 20 words, no links) that starts a friendly debate among viewers, e.g. what would you have done", "sources": ["4-6 real well-known books or archives: author - title (year)"],
+"pinned_comment": "one short question (max 20 words, no links) that starts a friendly debate among viewers, e.g. what would you have done",
 "chapters": [{{"title": "...", "sub": "Place, Month Year", "summary": "what happens, key facts with dates", "words": 300}}]}}"""
 
 CHAPTER = STYLE_RULES + """
@@ -115,6 +115,26 @@ def fact_check(beats, facts=""):
     return log_
 
 
+def verified_sources(t, res):
+    """Kaynaklar yapay zekaya yazdirilmaz: sadece elle dogrulanmis kitaplar (topics.json 'sources') + arastirmada kullanilan Wikipedia makalesi."""
+    import urllib.parse
+    out = list(t.get("sources") or [])
+    w = (res or {}).get("wiki")
+    if w:
+        out.append(f"Wikipedia - {w}: https://{CH.get('language', 'en')}.wikipedia.org/wiki/" + urllib.parse.quote(w.replace(" ", "_")))
+    return out
+
+
+def check_description(desc, facts):
+    """Aciklama da tarih denetiminden gecer (paragraf paragraf)."""
+    paras = [p for p in str(desc).split("\n") if p.strip()]
+    if not paras:
+        return desc
+    fake = [{"text": p} for p in paras]
+    fact_check(fake, facts)
+    return "\n\n".join(b["text"] for b in fake)
+
+
 def make(job):
     path = os.path.join(job, "story.json")
     if os.path.exists(path):
@@ -166,7 +186,9 @@ def make(job):
         raise RuntimeError(f"metin cok kisa ({total} kelime)")
     if " kill" in " " + " ".join(b["text"].lower() for b in beats[-6:]):
         raise RuntimeError("CTA'da yasak kelime")
-    story = {k: plan.get(k) for k in ("title", "title_alt", "thumb_hook", "description", "tags", "pinned_comment", "sources")}
+    story = {k: plan.get(k) for k in ("title", "title_alt", "thumb_hook", "description", "tags", "pinned_comment")}
+    story["sources"] = verified_sources(t, res)
+    story["description"] = check_description(story.get("description", ""), fb)
     story.update(topic=t["topic"], beats=beats, fact_check=fc, words=total, chapters=[{"title": c["title"], "sub": c.get("sub", "")} for c in chs])
     jsave(path, story)
     log(f"senaryo hazir: {story['title']} · {len(beats)} beat · {total} kelime (~{total / WPM:.1f} dk)")
