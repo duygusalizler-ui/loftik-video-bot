@@ -1,6 +1,7 @@
-"""Facebook surumu. FB_MODE (varsayilan 'vertical'):
-  vertical: TAM uzun videonun dikey (9:16) hali -> facebook_vertical.mp4 + dikey, yazisiz, hikaye anlatan kapak -> facebook_cover.jpg
-            (Facebook uzun hikayeleri dikey Reels akisinda dagitiyor; fragman yuklenmez)
+"""Facebook surumu. FB_MODE (varsayilan 'poster'):
+  poster  : TAM uzun video yatay (final.mp4, ek isleme yok) + dikey, yazisiz, hikaye anlatan kapak -> facebook_cover.jpg
+            (Facebook yatay uzun videoyu da Reels akisinda oynatiyor; patlayan ornek boyle; fragman yuklenmez)
+  vertical: tam uzun videonun dikey (9:16, bulanik dolgulu) hali -> facebook_vertical.mp4 + dikey kapak
   classic : yatay uzun video (final.mp4) + ~55 sn dikey fragman (facebook_reel.mp4)
 Metin: facebook.txt"""
 import os, re, subprocess, sys
@@ -48,7 +49,7 @@ def reel(job, story, timing):
     return out
 
 
-MODE = (E("FB_MODE") or CH.get("facebook_mode") or "vertical").lower()
+MODE = (E("FB_MODE") or CH.get("facebook_mode") or "poster").lower()
 
 COVER = """You are the art director of a documentary page on Facebook. Design ONE vertical cover picture (9:16) that tells the whole
 story in a single frozen moment, like a movie poster without text: a dramatic, true moment from the story with a visible hidden
@@ -105,8 +106,8 @@ def make(job, story, timing, meta):
     hook = (story.get("description") or story["title"]).strip().split("\n")[0]
     reel_desc = f"{hook}\n\nWatch the full {round(meta.get('minutes') or 20)}-minute story on our page.\n\n{disclosure}\n{music}\n\n{tags}".replace("\n\n\n", "\n\n")
     rp = None
-    if MODE == "vertical":
-        vp = vertical(job)
+    if MODE in ("vertical", "poster"):
+        vp = vertical(job) if MODE == "vertical" else os.path.join(job, "final.mp4")
         cv = None
         try:
             cv = cover(job, story)
