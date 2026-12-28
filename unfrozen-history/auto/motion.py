@@ -30,8 +30,7 @@ def headers():
     return h
 
 
-def run(img, prompt, out, model=None, mode=None):
-    """Wiro'da tek klip. Donen: maliyet (dolar) veya hata."""
+def start(img, prompt, model=None, mode=None):
     import requests
     model = model or CFG["model"]
     data = {"prompt": prompt[:2400], "negativePrompt": NEG, "duration": "5", "mode": mode or CFG["mode"], "ratio": "16:9"}
@@ -40,14 +39,22 @@ def run(img, prompt, out, model=None, mode=None):
     with open(img, "rb") as f:
         r = requests.post(f"https://api.wiro.ai/v1/Run/{model}", headers=headers(), data=data,
                           files={"inputImage": (os.path.basename(img), f, "image/jpeg")}, timeout=120)
-    j = r.json() if r.headers.get("content-type", "").startswith("application/json") else {"raw": r.text[:300]}
+    try:
+        j = r.json()
+    except Exception:
+        j = {"raw": r.text[:300]}
     tid = j.get("taskid")
     if not tid:
         raise RuntimeError(f"Wiro klip baslamadi (HTTP {r.status_code}, anahtar {len(E('WIRO_API_KEY') or '')} karakter, "
                            f"imza {'var' if E('WIRO_API_SECRET') else 'yok'}): {json.dumps(j)[:300]}")
+    return str(tid)
+
+
+def wait(tid, out):
+    """Isi bekler ve klibi indirir. Indirme 3 kez denenir; basarisizsa is numarasi durur, tekrar uretmeden indirilebilir."""
+    import requests
     t0 = time.time()
     while time.time() - t0 < 900:
-        time.sleep(10)
         d = requests.post("https://api.wiro.ai/v1/Task/Detail", headers={**headers(), "Content-Type": "application/json"},
                           json={"taskid": tid}, timeout=60).json()
         tl = (d.get("tasklist") or [{}])[0]
@@ -57,12 +64,32 @@ def run(img, prompt, out, model=None, mode=None):
             if not urls:
                 raise RuntimeError(f"Wiro klip cikmadi ({st}): {str(tl.get('debugerror') or '')[:200]}")
             from common import download
-            download(urls[0], out)
+            last = None
+            for a in range(3):
+                try:
+                    download(urls[0], out); last = None; break
+                except Exception as e:
+                    last = e; time.sleep(5 * (a + 1))
+            if last:
+                raise RuntimeError(f"klip uretildi ama indirilemedi (is {tid}, tekrar uretmeden: motion.py fetch {tid} <dosya>): {last}")
             try:
                 return float(tl.get("chargedcost") or tl.get("totalcost") or 0)
             except Exception:
                 return 0.0
-    raise RuntimeError("Wiro klip zaman asimi")
+        time.sleep(10)
+    raise RuntimeError(f"Wiro klip zaman asimi (is {tid})")
+
+
+def run(img, prompt, out, model=None, mode=None):
+    """Wiro'da tek klip. Is numarasi <klip>.task dosyasina yazilir: yarida kalirsa ayni is yeniden UCRETLENMEDEN indirilir."""
+    tf = out + ".task"
+    tid = open(tf).read().strip() if os.path.exists(tf) else None
+    if not tid:
+        tid = start(img, prompt, model, mode)
+        open(tf, "w").write(tid)
+    cost = wait(tid, out)
+    os.remove(tf)
+    return cost
 
 
 def check(clip, period):
@@ -175,6 +202,8 @@ def probe():
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "probe":
         probe()
+    elif len(sys.argv) > 3 and sys.argv[1] == "fetch":
+        print("maliyet:", wait(sys.argv[2], sys.argv[3]), "->", sys.argv[3])
     else:
         j = sys.argv[1]
         print(make(j, jload(os.path.join(j, "story.json")), jload(os.path.join(j, "timing.json"))))
