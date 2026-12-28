@@ -34,9 +34,9 @@ def run(img, prompt, out, model=None, mode=None):
     """Wiro'da tek klip. Donen: maliyet (dolar) veya hata."""
     import requests
     model = model or CFG["model"]
-    data = {"prompt": prompt[:2400], "negativePrompt": NEG, "duration": "5", "mode": mode or CFG["mode"]}
+    data = {"prompt": prompt[:2400], "negativePrompt": NEG, "duration": "5", "mode": mode or CFG["mode"], "ratio": "16:9"}
     if "v3" in model:  # kling v3: negatif ayri alan yok, cozunurluk alani var
-        data = {"prompt": (prompt + " Avoid: " + NEG)[:2400], "duration": "5", "resolution": "720p"}
+        data = {"prompt": (prompt + " Avoid: " + NEG)[:2400], "duration": "5", "resolution": "720p", "ratio": "16:9"}
     with open(img, "rb") as f:
         r = requests.post(f"https://api.wiro.ai/v1/Run/{model}", headers=headers(), data=data,
                           files={"inputImage": (os.path.basename(img), f, "image/jpeg")}, timeout=120)
