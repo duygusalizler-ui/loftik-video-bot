@@ -10,7 +10,8 @@
   - 14 gunden eski bitmis islerin buyuk video dosyalari silinir (disk dolmasin).
 Kullanim: python factory.py                 (bir tur)
           python factory.py status          (kanallarin durumu)
-          python factory.py now <kanal>     (sirayi beklemeden bugun icin video baslat; yayin bugun/yarin publish saatinde)"""
+          python factory.py now <kanal>     (sirayi beklemeden bugun icin video baslat; yayin bugun/yarin publish saatinde)
+          python factory.py buffer <kanal>  (simdi yedek video uret: yuklenmez, izlenebilir; kanalin bir sonraki gununde yayina girer)"""
 import datetime as dt, glob, json, os, subprocess, sys, time
 from zoneinfo import ZoneInfo
 
@@ -187,6 +188,14 @@ if __name__ == "__main__":
         status()
     elif len(sys.argv) > 1 and sys.argv[1] == "comments":
         comments()
+    elif len(sys.argv) > 2 and sys.argv[1] == "buffer":
+        c = next(x for x in channels() if x["id"] == sys.argv[2])
+        if open_job(c) or ready_job(c):
+            print("bu kanalin zaten yarim/hazir isi var:", open_job(c) or ready_job(c))
+        else:
+            j = new_job(c, dt.datetime.now(ZoneInfo(c.get("tz") or "Europe/Istanbul")), buffer=True)
+            print("yedek video isi olusturuldu (yuklenmez, kanalin bir sonraki gununde yayina verilir):", j)
+            print("fabrika 30 dakika icinde uretime baslar; bitince video:", os.path.join(j, "final.mp4"))
     elif len(sys.argv) > 2 and sys.argv[1] == "now":
         c = next(x for x in channels() if x["id"] == sys.argv[2])
         if open_job(c):
