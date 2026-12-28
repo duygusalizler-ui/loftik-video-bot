@@ -14,6 +14,9 @@ KINDS = {
     "did_you_know": "Start with 'Did you know?' and share ONE surprising detail from the story in 2-3 short sentences, then ask a simple question.",
     "debate": "Describe ONE hard decision someone faced in the story in 2-3 sentences, then ask readers which choice they would make and why.",
     "object": "Write about ONE real object, place or machine from the story and why it mattered, in 3 short sentences, then ask a question.",
+    "recap": "Invite readers to this week's video: 2-3 short sentences on what the story is about and why it is worth watching (no spoilers of the ending), then a question.",
+    "next_up": "Tease the NEXT video coming soon on the page (title and topic given below): 2-3 short sentences that make people curious, no spoilers, no exact date; then ask what they already know about it.",
+    "vote": "Ask the community which of these true stories they would most like to see on the channel (list them as A, B, C with one short line each, using only the given topic names); invite answers in the comments. Do not promise which one will be made.",
 }
 PROMPT = """You write a weekly community post for the page "{name}" ({niche}). Audience: {audience}.
 Type: {kind}
@@ -84,15 +87,29 @@ def make(force=False):
     job = next((j for j in reversed(jobs) if os.path.basename(j) not in used[-3:]), jobs[-1])
     story = jload(os.path.join(job, "story.json"))
     beats = story["beats"]
-    kinds = list(KINDS)
-    kind = kinds[(len(st.get("history", [])) + random.randrange(2)) % len(kinds)]
-    if st.get("history") and st["history"][-1].get("kind") == kind:
-        kind = kinds[(kinds.index(kind) + 1) % len(kinds)]
+    # kanal ve o haftaki video ile ilgili cesitli gonderiler: video ani, biliyor muydunuz, tartisma, nesne, bu haftanin videosu,
+    # siradaki video (hazir yedekten), siradaki konu oylamasi. Son 3 gonderide kullanilan tip tekrar edilmez.
+    extra, nxt, opts = "", None, []
+    for j in sorted(glob.glob(os.path.join(DATA, "jobs", "*"))):
+        if os.path.exists(os.path.join(j, "READY")):
+            nxt = jload(os.path.join(j, "story.json"))
+    try:
+        from research import candidates
+        opts = [c["topic"] for c in candidates([])][:3]
+    except Exception:
+        opts = []
+    kinds = [k for k in KINDS if (k != "next_up" or nxt) and (k != "vote" or len(opts) >= 3)]
+    recent = [h.get("kind") for h in st.get("history", [])[-3:]]
+    kind = random.choice([k for k in kinds if k not in recent] or kinds)
+    if kind == "next_up":
+        extra = f"\nNEXT VIDEO: {nxt['title']} (topic: {nxt.get('topic', '')})"
+    elif kind == "vote":
+        extra = "\nTOPIC OPTIONS:\n" + "\n".join(f"- {o}" for o in opts)
     tail = CH.get("post_tail") or ("The full story is on our page." if CH.get("facebook", True) else "Full story on our channel.")
     narr = "\n".join(f"{i}: {b['text']}" for i, b in enumerate(beats))
     out = gemini(PROMPT.format(name=CH.get("name", "Unfrozen History"), niche=CH.get("niche", "true history stories"),
                                audience=CH.get("audience", "adults who love history"), kind=KINDS[kind], tail=tail),
-                 f"VIDEO: {story['title']}\nNARRATION:\n{narr[:24000]}", 0.6)
+                 f"THIS WEEK'S VIDEO: {story['title']}{extra}\nNARRATION:\n{narr[:24000]}", 0.6)
     text = (out.get("post") or "").strip()
     if not text or " kill" in " " + text.lower():
         raise RuntimeError("gonderi metni uygun degil")
