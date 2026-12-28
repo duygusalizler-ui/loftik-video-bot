@@ -15,7 +15,8 @@ TYPES = """Defect types:
 - "text": any text, letters, numbers, signature, logo or watermark inside the picture
 - "anatomy": deformed or extra hands, fingers, arms, legs; melted, stretched or broken bodies; distorted animals
 - "face": a clearly visible, recognisable human face seen from the front (backs, silhouettes, hoods, shadowed or tiny distant figures are fine)
-- "modern": an object that clearly does not belong to the period (car, phone, plastic, power lines, modern clothes)
+- "modern": an object that clearly could not exist yet in the story's year (judge by that year: for example a smartphone, plastic items,
+  modern cars or modern clothes; telegraph or telephone poles and wires, electric lamps or early cars ARE correct for stories after about 1880-1910)
 - "era": people, clothing, weapons, ships or buildings clearly from a different era or place than the story's period
   (for example Vikings, knights or WWII soldiers in a 1915 story, a steel liner instead of a wooden sailing ship)
 - "glitch": warped, smeared, torn or doubled areas, broken objects, empty black or blank areas
@@ -85,7 +86,7 @@ QUESTIONS = {
     "text": "Are there clearly readable letters, words, numbers, a logo, signature or watermark painted inside the picture itself (not counting a title caption overlaid in the lower-left corner)?",
     "anatomy": "Is there a clearly deformed body part (extra or missing fingers, melted or twisted hands, broken limbs, a distorted animal) that a viewer would notice?",
     "face": "Is there a large, clearly detailed human face seen from the FRONT that fills a noticeable part of the picture? (Faces seen from behind, in profile at a distance, in shadow, hidden by hoods, or tiny figures do NOT count.)",
-    "modern": "Is there an object that clearly could not exist in {period} (a car, phone, plastic item, power lines, modern clothing)? Pocket watches, lanterns, compasses, wooden or steam ships, wool coats are period-correct.",
+    "modern": "Is there an object that clearly could not have existed yet in {period} (judge by that exact year: e.g. a smartphone, plastic items, a modern car, modern clothing)? Things that already existed then are correct: pocket watches, lanterns, compasses, wooden or steam ships, wool coats, and for stories after about 1880-1910 also telegraph/telephone poles and wires, electric lamps, early telephones and early cars.",
     "era": "Do the people, clothing, weapons or ships clearly belong to a completely different era (for example Vikings, knights, WWII soldiers, a modern steel cruise liner) than {period}?",
     "glitch": "Is there an obvious rendering glitch: warped or smeared areas, doubled objects, torn image parts, or empty black/blank patches?",
 }
