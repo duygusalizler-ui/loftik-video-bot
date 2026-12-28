@@ -57,6 +57,38 @@ def round2():
     print("HAZIR:", os.path.join(out, "styles2.jpg"))
 
 
+PAL_UF = ("dark cinematic matte painting, painterly brushwork, moody chiaroscuro, limited palette of icy blue, steel grey and white, "
+          "with a single warm glowing ember-orange light source")
+PAL_UB = ("cinematic digital painting with a moody documentary look, deep shadows, teal and warm amber lighting, glowing CRT screens "
+          "and soft monitor light")
+ROUND3 = {
+    "U1": (PAL_UF + ", the people are faceless statues of frosted ice with blank smooth heads, no eyes, no mouth", SCENES2),
+    "U2": (PAL_UF + ", the people are faceless matte mannequins with blank smooth heads covered in frost, wearing real period clothing", SCENES2),
+    "B1": (PAL_UB + ", the people are faceless matte mannequins with blank smooth heads, no eyes, no mouth, wearing real period clothing",
+           ["1983, a desert landfill at dusk, workers unloading crates of video game cartridges from a truck",
+            "a 1990s office at night, two men leaning over a grey console prototype on a desk lit by a CRT monitor, close shot",
+            "a crowded 1990s trade show hall, people around a glowing demo booth"]),
+}
+
+
+def round3():
+    out = os.path.expanduser("~/samples"); os.makedirs(out, exist_ok=True)
+    fnt = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf", 36)
+    g = Image.new("RGB", (448 * 3, 256 * len(ROUND3)))
+    for r, (k, (st, scenes)) in enumerate(ROUND3.items()):
+        for c, sc in enumerate(scenes):
+            p = os.path.join(out, f"r3_{k}_{c}.jpg")
+            if not os.path.exists(p):
+                print("uretiliyor:", k, c + 1, flush=True)
+                images.cf(st + ". Scene: " + sc + ". No text, no letters, no logos, no watermark.", p)
+            im = Image.open(p).convert("RGB").resize((448, 256))
+            if c == 0:
+                d = ImageDraw.Draw(im); d.rectangle((0, 0, 86, 48), fill=(0, 0, 0)); d.text((10, 4), k, fill=(255, 255, 255), font=fnt)
+            g.paste(im, (c * 448, r * 256))
+    g.save(os.path.join(out, "styles3.jpg"), quality=88)
+    print("HAZIR:", os.path.join(out, "styles3.jpg"))
+
+
 def main():
     out = os.path.expanduser("~/samples"); os.makedirs(out, exist_ok=True)
     tiles = []
@@ -78,4 +110,4 @@ def main():
 
 
 if __name__ == "__main__":
-    round2() if "2" in sys.argv[1:] else main()
+    round3() if "3" in sys.argv[1:] else round2() if "2" in sys.argv[1:] else main()
