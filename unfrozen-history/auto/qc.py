@@ -284,8 +284,9 @@ def fix(job, story, bad, rnd, clean):
                 src = next((k for dist in range(1, n) for k in (i - dist, i + dist) if 0 <= k < n and k in clean), None)
                 if src is not None:
                     shutil.copy(os.path.join(d, f"b{src:03d}.jpg"), img)
-            if os.path.exists(img[:-4] + "_d.png"):
-                os.remove(img[:-4] + "_d.png")
+            for ext in ("_d.png", ".mp4"):  # gorsel degisti: derinlik haritasi ve eski klip gecersiz
+                if os.path.exists(img[:-4] + ext):
+                    os.remove(img[:-4] + ext)
     for f in ("video.mp4", "final.mp4", "facebook_reel.mp4"):
         p = os.path.join(job, f)
         if os.path.exists(p):

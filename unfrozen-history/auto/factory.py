@@ -81,7 +81,7 @@ def cleanup(c, days=14):
     for j in jobs(c):
         d = os.path.join(j, "DONE")
         if os.path.exists(d) and time.time() - os.path.getmtime(d) > days * 86400:
-            for f in glob.glob(os.path.join(j, "*.mp4")):
+            for f in glob.glob(os.path.join(j, "*.mp4")) + glob.glob(os.path.join(j, "img", "*.mp4")):
                 try:
                     os.remove(f)
                 except Exception:

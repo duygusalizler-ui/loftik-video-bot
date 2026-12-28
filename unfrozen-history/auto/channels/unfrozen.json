@@ -34,5 +34,12 @@
  "post_day": "SUN",
  "post_time": "18:00",
  "buffer": 1,
- "figures": "the people are faceless matte mannequins with blank smooth heads covered in frost, no eyes, no nose, no mouth, wearing real period clothing; every person, even small distant figures, has a blank faceless mannequin head"
+ "figures": "the people are faceless matte mannequins with blank smooth heads covered in frost, no eyes, no nose, no mouth, wearing real period clothing; every person, even small distant figures, has a blank faceless mannequin head",
+ "motion": {
+  "model": "klingai/kling-v2-5-turbo",
+  "mode": "std",
+  "opening_sec": 12,
+  "key_scenes": 3,
+  "max_clips": 8
+ }
 }

@@ -67,6 +67,11 @@ def main(force=False):
         import qc as Q
         if (E("QC") or "yes") != "no":
             Q.scenes(job, st)
+        try:
+            import motion
+            motion.make(job, st, tm)  # acilis + kritik sahneler icin hareketli klipler (Wiro); hata uretimi durdurmaz
+        except Exception as e:
+            log("hareketli klipler atlandi:", str(e)[:200])
         import render as R, finish as F, upload as U
         # kesin kapi: bitmis videonun her sahnesi kontrol edilir; hatali sahne duzeltilip video yeniden kurgulanir.
         # kontrol temiz gecmeden YouTube/Facebook planlamasi yapilmaz.

@@ -217,6 +217,31 @@ def end_lines(style, a, t):
     return [(BRAND, SERIF_B, 76, (W // 2, H // 2 - 10), "mm", a, 2), (TAGLINE, SERIF_B, 30, (W // 2, H // 2 + 64), "mm", a * 0.85, 0)]
 
 
+class Clip:
+    """Hareketli klip (gorselin yanindaki .mp4): kareler sirayla okunur, 1920x1080'i kaplayacak sekilde buyutulur."""
+    def __init__(self, path):
+        self.cap = cv2.VideoCapture(path)
+        self.fps = self.cap.get(cv2.CAP_PROP_FPS) or 24
+        self.n = int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+        self.pos, self.last = -1, None
+
+    def get(self, sec):
+        idx = min(max(0, self.n - 1), int(sec * self.fps)) if self.n else int(sec * self.fps)
+        while self.pos < idx:
+            ok, fr = self.cap.read()
+            if not ok:
+                break
+            self.pos += 1; self.last = fr
+        if self.last is None:
+            return None
+        im = cv2.cvtColor(self.last, cv2.COLOR_BGR2RGB)
+        h, w = im.shape[:2]
+        s = max(W / w, H / h) * 1.03
+        im = cv2.resize(im, (int(w * s) + 1, int(h * s) + 1), interpolation=cv2.INTER_CUBIC)
+        y, x = (im.shape[0] - H) // 2, (im.shape[1] - W) // 2
+        return im[y:y + H, x:x + W].astype(np.float32) / 255
+
+
 def depth_maps(imgdir, n):
     todo = [f for i in range(n) for f in variety.beat_frames(imgdir, i) if not os.path.exists(f[:-4] + "_d.png")]
     if not todo:
@@ -273,7 +298,7 @@ def make(job, story, timing):
     ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                            "-c:v", "libx264", "-preset", E("X264_PRESET") or "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", out + ".part.mp4"],
                           stdin=subprocess.PIPE)
-    cache_i, img, dep, subj = None, None, None, None
+    cache_i, img, dep, subj, clip = None, None, None, None, None
     si = 0
     endbase = None
     log(f"render: {len(shots)} cekim, {nf} kare")
@@ -293,13 +318,24 @@ def make(job, story, timing):
             si += 1
         sh = shots[si]
         b = beats[sh["i"]]
-        if cache_i != sh["src"]:
+        if cache_i != (sh["src"], sh["f0"]):
             p = sh["src"]
-            im0, dp0 = load(p, p[:-4] + "_d.png")
-            img, dep, subj, cache_i = grade(im0, shift), dp0, subject(dp0), p
+            clip = Clip(p[:-4] + ".mp4") if os.path.exists(p[:-4] + ".mp4") else None
+            if clip is None:
+                im0, dp0 = load(p, p[:-4] + "_d.png")
+                img, dep, subj = grade(im0, shift), dp0, subject(dp0)
+            else:
+                img = None
+            cache_i = (p, sh["f0"])
         L = max(1, sh["f1"] - sh["f0"])
         t = min(1.0, (f - sh["f0"]) / L)
-        fr, dd = camera(img, dep, subj, t, sh["move"])
+        cf = clip.get((f - sh["f0"]) / FPS) if clip is not None else None
+        if cf is not None:  # hareketli klip: kendi hareketi var, 2.5D kamera yok
+            fr, dd = grade(cf, shift), np.full((H, W), 0.5, np.float32)
+        else:
+            if clip is not None and img is None:
+                im0, dp0 = load(p, p[:-4] + "_d.png"); img, dep, subj = grade(im0, shift), dp0, subject(dp0)
+            fr, dd = camera(img, dep, subj, t, sh["move"])
         inten, _ = SNOW.get(b.get("weather"), (1.0, 1.0)) if CH.get("snow", True) else (0.0, 0.0)
         if inten > 0:
             far = FAR.draw(f) * (1 - np.clip(dd * 1.3 - 0.2, 0, 1)) * 0.55 * inten
