@@ -172,7 +172,10 @@ def final(job, video, expected_sec):
     r = subprocess.run(["ffmpeg", "-v", "info", "-i", video, "-vf", "blackdetect=d=1.0:pic_th=0.98,freezedetect=n=0.002:d=8",
                         "-af", "silencedetect=noise=-45dB:d=4", "-f", "null", "-"], capture_output=True, text=True)
     out = r.stderr
-    black = re.findall(r"black_duration:([\d.]+)", out)
+    dur0 = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", video],
+                                capture_output=True, text=True).stdout or 0)
+    # videonun sonundaki kapanis karti (koyu ekran + kanal adi) bilerek koyu: son 5 sn'de baslayan siyah bolum sayilmaz
+    black = [d for st, d in re.findall(r"black_start:([\d.]+) black_end:[\d.]+ black_duration:([\d.]+)", out) if float(st) < dur0 - 5.0]
     frz = re.findall(r"freeze_duration: ([\d.]+)", out)
     sil = re.findall(r"silence_duration: ([\d.]+)", out)
     dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", video],

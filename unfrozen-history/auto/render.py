@@ -237,7 +237,8 @@ def make(job, story, timing):
     for f in range(nf):
         if f >= endf:  # kapanis karti
             if endbase is None:
-                endbase = frost(np.full((H, W, 3), 0.06, np.float32), 1.0)
+                endbase = frost(np.full((H, W, 3), 0.06, np.float32), 1.0) if CH.get("transition", "frost") != "fade" \
+                    else np.clip(np.full((H, W, 3), (0.07, 0.10, 0.14), np.float32) * (1.25 - EDGE[..., None] * 0.35), 0, 1)
             t = (f - endf) / (END * FPS)
             a = min(1, t / 0.3)
             tl = text_layer([(BRAND, SERIF_B, 76, (W // 2, H // 2 - 10), "mm", a, 2),
