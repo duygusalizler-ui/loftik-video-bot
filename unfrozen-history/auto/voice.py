@@ -21,7 +21,8 @@ def wiro(text, out):
     urls = URL_RE.findall(r.text)
     if not urls:
         raise RuntimeError("Wiro ses linki yok: " + r.text[:300])
-    urllib.request.urlretrieve(urls[0], out)
+    from common import download
+    download(urls[0], out)
     if os.path.getsize(out) < 20000:
         raise RuntimeError("ses parcasi cok kucuk")
 

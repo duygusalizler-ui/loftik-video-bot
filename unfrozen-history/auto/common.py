@@ -200,3 +200,15 @@ def past_videos():
         if t or tp:
             out.append({"title": t or "", "topic": tp or "", "job": b})
     return out
+
+
+def download(url, out, timeout=300):
+    """Dosya indir (Wiro/CDN Python'un varsayilan kimligini 403 ile reddedebiliyor: tarayici kimligi ile)."""
+    import requests
+    r = requests.get(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+                                   "Accept": "*/*"}, timeout=timeout, stream=True)
+    r.raise_for_status()
+    with open(out, "wb") as f:
+        for ch in r.iter_content(1 << 16):
+            f.write(ch)
+    return out

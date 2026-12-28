@@ -56,8 +56,8 @@ def run(img, prompt, out, model=None, mode=None):
             urls = [o.get("url") for o in tl.get("outputs") or [] if str(o.get("url", "")).lower().split("?")[0].endswith((".mp4", ".mov", ".webm"))]
             if not urls:
                 raise RuntimeError(f"Wiro klip cikmadi ({st}): {str(tl.get('debugerror') or '')[:200]}")
-            import urllib.request
-            urllib.request.urlretrieve(urls[0], out)
+            from common import download
+            download(urls[0], out)
             try:
                 return float(tl.get("chargedcost") or tl.get("totalcost") or 0)
             except Exception:

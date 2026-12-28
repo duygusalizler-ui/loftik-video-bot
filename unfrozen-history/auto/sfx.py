@@ -65,7 +65,8 @@ def generate(key, out):
             r = requests.post(url, headers=h, json=body, timeout=300)
             urls = re.findall(r"https?://[^\s\"']+\.(?:mp3|wav)", r.text)
             if r.ok and urls:
-                urllib.request.urlretrieve(urls[0], out)
+                from common import download
+                download(urls[0], out)
                 if os.path.getsize(out) > 8000:
                     return True
             last = r.text[:200]
