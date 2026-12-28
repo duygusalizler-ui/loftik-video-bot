@@ -50,7 +50,7 @@ def facebook(job):
         if not vid:
             continue
         tried = []
-        far = int(time.time() + 150 * 86400)  # planlamayi kaldirmanin API yolu yok: 5 ay sonraya ertelenir (sonra Business Suite'ten silinebilir)
+        far = int(time.time() + int(E("HIDE_DAYS") or 28) * 86400)  # planlamayi kaldirmanin API yolu yok: ~4 hafta sonraya ertelenir (sonra Business Suite'ten silinebilir)
         for data in ({"published": "false", "scheduled_publish_time": far}, {"scheduled_publish_time": far}, {"video_state": "DRAFT"}):
             r = requests.post(f"https://graph.facebook.com/{V}/{vid}", data={**data, "access_token": tok}, timeout=60).json()
             tried.append(r.get("error", {}).get("message", "ok")[:120])
