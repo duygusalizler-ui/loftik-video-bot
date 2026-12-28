@@ -52,8 +52,9 @@ def reel(job, story, timing):
 MODE = (E("FB_MODE") or CH.get("facebook_mode") or "poster").lower()
 
 COVER = """You are the art director of a documentary page on Facebook. Design ONE vertical cover picture (9:16) that tells the whole
-story in a single frozen moment, like a movie poster without text: a dramatic, true moment from the story with a visible hidden
-detail or tension that makes people ask "what happens next?". Use only true facts below. People are seen from behind, in silhouette
+story in a single frozen moment, like a movie poster without text: a dramatic, true moment from the story. Put the story's KEY OBJECT
+(the thing the conflict turns on: e.g. the last sack of flour, a cracked rudder, a secret prototype on a desk, a diary page) large and
+sharp in the center foreground, with the people reacting around it, so viewers instantly ask "what happened here?". Use only true facts below. People are seen from behind, in silhouette
 or with faces hidden (hood, shadow, distance). No text, no letters. Return ONLY JSON: {{"scene": "detailed visual description, max 70 words"}}
 TITLE: {title}
 FACTS:
