@@ -29,6 +29,10 @@ def youtube(job):
                                        "publicStatsViewable": st.get("publicStatsViewable", True)}}
     if "containsSyntheticMedia" in st:
         body["status"]["containsSyntheticMedia"] = st["containsSyntheticMedia"]
+    # planli videoda publishAt sadece "private" iken durur: once "unlisted" (planlama silinir), hemen ardindan tekrar "private"
+    body["status"]["privacyStatus"] = "unlisted"
+    yt.videos().update(part="status", body=body).execute()
+    body["status"]["privacyStatus"] = "private"
     yt.videos().update(part="status", body=body).execute()
     chk = yt.videos().list(part="status", id=up["id"]).execute()["items"][0]["status"]
     return f"youtube {up['id']}: {chk.get('privacyStatus')}" + (" (planlama HALA VAR!)" if chk.get("publishAt") else ", planlama kaldirildi")
@@ -46,7 +50,8 @@ def facebook(job):
         if not vid:
             continue
         tried = []
-        for data in ({"published": "false"}, {"video_state": "DRAFT"}):
+        far = int(time.time() + 150 * 86400)  # planlamayi kaldirmanin API yolu yok: 5 ay sonraya ertelenir (sonra Business Suite'ten silinebilir)
+        for data in ({"published": "false", "scheduled_publish_time": far}, {"scheduled_publish_time": far}, {"video_state": "DRAFT"}):
             r = requests.post(f"https://graph.facebook.com/{V}/{vid}", data={**data, "access_token": tok}, timeout=60).json()
             tried.append(r.get("error", {}).get("message", "ok")[:120])
             if "error" not in r:
