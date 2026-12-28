@@ -230,10 +230,11 @@
     36121834,
     26871287,
     17029738,
-    35481318
+    35481318,
+    41947204,
+    39323991
   ],
   "themes": [
-    "owner_love",
     "everyday_moments",
     "senior_dog",
     "paws",
@@ -252,7 +253,8 @@
     "puppy_to_senior",
     "walks",
     "owner_love",
-    "everyday_moments"
+    "everyday_moments",
+    "senior_dog"
   ],
   "runs": [
     {
@@ -1186,6 +1188,14 @@
       "stock": [
         "https://www.pexels.com/video/a-yellow-dog-sitting-on-the-floor-with-its-mouth-open-17029738/",
         "https://www.pexels.com/video/dog-walking-on-coastal-pathway-by-the-ocean-35481318/"
+      ]
+    },
+    {
+      "at": "20261228_175629",
+      "theme": "senior_dog",
+      "stock": [
+        "https://www.pexels.com/video/golden-retriever-playing-on-outdoor-tennis-court-41947204/",
+        "https://www.pexels.com/video/adorable-shih-tzu-relaxing-on-a-couch-39323991/"
       ]
     }
   ]
