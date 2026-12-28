@@ -160,7 +160,8 @@ def comments():
     """Yayina giren videolara tartisma yorumu + haftalik topluluk gonderisi (uretimden bagimsiz, ayri kilitle her 15 dk)."""
     for c in channels():
         for j in jobs(c):
-            if os.path.exists(os.path.join(j, "uploaded.json")) and not os.path.exists(os.path.join(j, "comment.json")):
+            if os.path.exists(os.path.join(j, "uploaded.json")) and not os.path.exists(os.path.join(j, "comment.json")) \
+                    and not os.path.exists(os.path.join(j, "hidden.json")):
                 env = dict(os.environ, CHANNEL=c["id"], UF_DATA=c["_data"])
                 subprocess.run([sys.executable, os.path.join(ROOT, "community.py"), j], env=env, cwd=ROOT)
         # haftalik topluluk gonderisi (kanal basina haftada 1, post_day gunu post_time saatinden sonra)

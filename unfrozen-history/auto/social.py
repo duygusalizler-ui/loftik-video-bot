@@ -30,7 +30,7 @@ def published_jobs():
     out = []
     for j in sorted(glob.glob(os.path.join(DATA, "jobs", "*"))):
         up = jload(os.path.join(j, "uploaded.json"))
-        if not up or not os.path.exists(os.path.join(j, "story.json")):
+        if not up or not os.path.exists(os.path.join(j, "story.json")) or os.path.exists(os.path.join(j, "hidden.json")):
             continue
         pa = up.get("publish_at")
         if pa and dt.datetime.fromisoformat(pa.replace("Z", "+00:00")).timestamp() > time.time():

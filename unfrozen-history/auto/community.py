@@ -15,7 +15,7 @@ def text_for(story):
 def due(job):
     """Yorum zamani geldi mi: video yuklenmis, yorum atilmamis, yayin saati gecmis."""
     up = jload(os.path.join(job, "uploaded.json"))
-    if not up or os.path.exists(os.path.join(job, "comment.json")):
+    if not up or os.path.exists(os.path.join(job, "comment.json")) or os.path.exists(os.path.join(job, "hidden.json")):
         return None
     pa = up.get("publish_at")
     if pa and dt.datetime.fromisoformat(pa).timestamp() > time.time() + 60:
