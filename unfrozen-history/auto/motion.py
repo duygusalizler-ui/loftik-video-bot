@@ -23,7 +23,7 @@ def headers():
     k, sec = E("WIRO_API_KEY"), E("WIRO_API_SECRET")
     if not k:
         raise RuntimeError("WIRO_API_KEY bulunamadi (.env)")
-    h = {"x-api-key": k, "Authorization": f"Bearer {k}"}  # yeni Wiro uclari Bearer ister, eskiler x-api-key (+imza)
+    h = {"x-api-key": k}  # Wiro proje anahtari (+ varsa imza). "Authorization: Bearer" kullanici oturumu icindir, gonderilmez
     if sec:
         n = str(int(time.time() * 1000))
         h.update({"x-signature": hmac.new(k.encode(), (sec + n).encode(), hashlib.sha256).hexdigest(), "x-nonce": n})
