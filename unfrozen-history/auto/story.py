@@ -33,6 +33,10 @@ fire, maps on a table), groups, single figures, interiors. Two beats in a row mu
 OUTLINE = STYLE_RULES + """
 TASK: plan a {minutes}-minute documentary (about {words} words) on the topic. About {chapters} chapters. The real events keep their true order and dates.
 STRUCTURE for this video: {structure}
+RETENTION (plan these in): the opening chapter ends its hook with a short flash-forward of 3-4 true turning points still to come
+(no ending revealed) and one open question the video will answer; introduce the key real people early with one vivid true detail each;
+plant 1-2 true lines or dates early ("remember this...") and pay them off later; the last chapter goes beyond the obvious ending
+(what happened afterwards, a lesser-known consequence, a modern discovery) if the facts support it.
 OPENING for this video: {opening}
 Return JSON: {{"title": "50-70 chars, curiosity, plain words a 60-year-old would click",
 "title_alt": "a different title for A/B", "thumb_hook": "2-4 WORDS for the thumbnail",
@@ -175,7 +179,10 @@ def make(job):
     if ask_at == cta_at:
         ask_at = max(2, cta_at - 1) if cta_at > 2 else min(len(chs), cta_at + 1)
     for n, c in enumerate(chs, 1):
-        extra = [f"Story structure: {variety.STRUCTURES[rc['structure']]}"]
+        extra = [f"Story structure: {variety.STRUCTURES[rc['structure']]}",
+                 "Keep the viewer: end the chapter on a small open question or turn that pulls into the next one; once in the video, briefly "
+                 "put the viewer in the place ('imagine you are there...'); pay off any line planted earlier when its moment comes. "
+                 "Only verified facts, no invented quotes."]
         if n == 1:
             extra.append(f"Opening: {variety.OPENINGS[rc['opening']]} Within the first 30 seconds promise what the viewer will see.")
         if n == ask_at:
