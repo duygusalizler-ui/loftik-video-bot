@@ -21,7 +21,9 @@ appearing, a crowd reacting), spread across the video. Return JSON: {{"beats": [
 
 def headers():
     k, sec = E("WIRO_API_KEY"), E("WIRO_API_SECRET")
-    h = {"x-api-key": k}
+    if not k:
+        raise RuntimeError("WIRO_API_KEY bulunamadi (.env)")
+    h = {"x-api-key": k, "Authorization": f"Bearer {k}"}  # yeni Wiro uclari Bearer ister, eskiler x-api-key (+imza)
     if sec:
         n = str(int(time.time() * 1000))
         h.update({"x-signature": hmac.new(k.encode(), (sec + n).encode(), hashlib.sha256).hexdigest(), "x-nonce": n})
@@ -41,7 +43,8 @@ def run(img, prompt, out, model=None, mode=None):
     j = r.json() if r.headers.get("content-type", "").startswith("application/json") else {"raw": r.text[:300]}
     tid = j.get("taskid")
     if not tid:
-        raise RuntimeError(f"Wiro klip baslamadi: {json.dumps(j)[:300]}")
+        raise RuntimeError(f"Wiro klip baslamadi (HTTP {r.status_code}, anahtar {len(E('WIRO_API_KEY') or '')} karakter, "
+                           f"imza {'var' if E('WIRO_API_SECRET') else 'yok'}): {json.dumps(j)[:300]}")
     t0 = time.time()
     while time.time() - t0 < 900:
         time.sleep(10)
