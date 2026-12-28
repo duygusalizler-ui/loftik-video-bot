@@ -234,10 +234,9 @@ def gate(job, story, timing, video, rnd, only=None):
             fr = variety.beat_frames(d, i)
             m = len(fr)
             per = period(job, story)
-            for j, src in enumerate(fr):  # her gorselin ekranda oldugu araliktan bir kare
-                if src.endswith("_a.jpg"):
+            for j, (src, (s0, s1)) in enumerate(zip(fr, variety.frame_spans(job, i, t0, t1 - t0, m))):  # her gorselin kendi araligindan bir kare
+                if src.endswith("_a.jpg") or (i == 0 and s1 < 5.0):  # arsiv fotosu / acilis yazisinin altindaki kare (gorselin kendisi once kontrol edildi)
                     continue
-                s0, s1 = t0 + (t1 - t0) * j / m, t0 + (t1 - t0) * (j + 1) / m
                 if b.get("card") and j == 0:  # bolum karti ilk cekimde ~4 sn: yazi kaybolduktan sonraki kare
                     t = s0 + min(s1 - s0 - 0.1, 4.1)
                 else:

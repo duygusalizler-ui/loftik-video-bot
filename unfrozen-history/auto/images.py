@@ -105,7 +105,11 @@ def prompt_for(job, story, b):
 
 EXTRA_SHOT = ["A different shot of the same moment: a close detail (hands, tools, objects, textures) of: ",
               "A different shot of the same moment: a wide establishing view of the surroundings of: ",
-              "A different shot of the same moment, seen from another angle: "]
+              "A different shot of the same moment, seen from another angle: ",
+              "A different shot of the same moment: a low angle looking up, strong foreground element, of: ",
+              "A different shot of the same moment: a high angle looking down on the whole scene of: ",
+              "A different shot of the same moment: an over-the-shoulder view from behind one figure of: ",
+              "A different shot of the same moment: a quiet still-life of the key object, nobody in frame, from: "]
 
 
 def prompt_k(job, story, i, k=1):
@@ -113,7 +117,7 @@ def prompt_k(job, story, i, k=1):
     b = story["beats"][i]
     p = prompt_for(job, story, b)
     if k > 1:
-        p = p.replace(b["scene"], EXTRA_SHOT[(i + k) % len(EXTRA_SHOT)] + b["scene"], 1)
+        p = p.replace(b["scene"], EXTRA_SHOT[(i * 3 + k) % len(EXTRA_SHOT)] + b["scene"], 1)
     return p
 
 
@@ -127,13 +131,14 @@ def frame_k(path):
 
 
 def extras(job, story):
-    """Uzun beat'ler icin ek gorseller (bNNN_2.jpg, _3...): hicbir gorsel MAX_HOLD saniyeden uzun ekranda kalmasin."""
+    """Ek gorseller (bNNN_2.jpg, _3...): her gorsel tek cekim, ~2-4 sn ekranda; ayni gorsel tekrar kullanilmaz."""
     timing = jload(os.path.join(job, "timing.json"))
     if not timing:
         return []
+    rc = variety.recipe(job)
     out = []
     for i, dur in enumerate(variety.beat_durations(timing, len(story["beats"]))):
-        need = math.ceil(dur / variety.MAX_HOLD)
+        need = variety.frames_needed(dur, rc)
         for k in range(2, need + 1):
             out.append((i, k))
     return out

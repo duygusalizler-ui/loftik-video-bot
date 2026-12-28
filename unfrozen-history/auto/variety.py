@@ -3,7 +3,7 @@ Anlatim yapisi, acilis turu, baslik kalibi, cizim tarzi, bolum karti tasarimi, a
 kurgu ritmi, arsiv fotografi orani. Son videolarda kullanilanlar tekrar secilmez (kanal hafizasi: DATA/variety.json).
 Ayrica onceki senaryolarda tekrar eden kalip cumleler toplanir; yazar bunlari kullanmaz (DATA/phrases.json).
 Cikti: <is>/recipe.json"""
-import collections, hashlib, os, random, re
+import collections, hashlib, math, os, random, re
 from common import CH, DATA, jload, jsave, log
 
 STRUCTURES = {
@@ -52,7 +52,7 @@ CARD_STYLES = ["lower_left", "center_big", "top_bar", "chapter_number", "minimal
 HOOK_STYLES = ["center", "lower_third", "top", "none"]
 END_STYLES = ["brand_tagline", "question", "next_story", "quiet"]
 CTA_SPOTS = [0.25, 0.45, 0.65, 0.9]
-RHYTHMS = {"calm": (2.6, 5.0), "standard": (2.0, 4.2), "brisk": (1.6, 3.4)}
+RHYTHMS = {"calm": (2.6, 3.8), "standard": (2.2, 3.4), "brisk": (1.8, 3.0)}  # bir gorselin ekranda kalma suresi (min, max) sn
 
 PATH = lambda: os.path.join(DATA, "variety.json")
 
@@ -152,4 +152,22 @@ def beat_durations(timing, n):
     return out
 
 
-MAX_HOLD = 8.0  # hicbir gorsel bundan uzun ekranda kalmaz
+def frames_needed(dur, rc):
+    """Bir beat icin kac ayri gorsel: her gorsel tek bir cekim, ekranda rhythm araliginda (~2-4 sn) kalir, hicbiri tekrar kullanilmaz."""
+    rmin, rmax = RHYTHMS.get((rc or {}).get("rhythm"), RHYTHMS["standard"])
+    m = max(1, math.ceil(dur / rmax))
+    if m > 1 and dur / m < rmin:
+        m = max(1, int(dur // rmin))
+    return m
+
+
+def frame_spans(job, i, t0, dur, m):
+    """Beat icindeki m gorselin ekran araliklari [(s0, s1)]: hafif farkli uzunluklar (esit aralikli kesme olmasin).
+    render ve kalite kontrol ayni araliklari kullanir."""
+    rr = random.Random(f"{os.path.basename(job.rstrip('/'))}-{i}")
+    w = [rr.uniform(0.75, 1.25) for _ in range(m)]
+    out, acc = [], 0.0
+    for x in w:
+        a0 = t0 + dur * acc / sum(w); acc += x
+        out.append((a0, t0 + dur * acc / sum(w)))
+    return out

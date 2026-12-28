@@ -248,7 +248,6 @@ def make(job, story, timing):
     # cekim listesi: beat (cumle) sinirlarinda kesme; uzun beat'lerde ek gorseller sirayla; her gorsel kendi araliginda
     # videonun ritmine gore (tarif: calm/standard/brisk) farkli uzunlukta cekimlere bolunur -> kesmeler esit aralikli olmaz
     rc = variety.recipe(job)
-    rmin, rmax = variety.RHYTHMS.get(rc.get("rhythm"), (2.0, 4.2))
     rr = random.Random(os.path.basename(job.rstrip("/")))
     durs = variety.beat_durations(timing, n)
     arch = jload(os.path.join(job, "archival.json"), {})
@@ -256,19 +255,11 @@ def make(job, story, timing):
     for i in range(n):
         t0, dur = ranges[i][0], durs[i]
         fr = variety.beat_frames(imgdir, i)
-        m, part = len(fr), 0
-        for j, src in enumerate(fr):
-            s0, sd = t0 + dur * j / m, dur / m
-            k = max(1, math.ceil(sd / rmax))
-            if k > 1 and sd / k < rmin:
-                k = max(1, int(sd // rmin))
-            w = [rr.uniform(0.65, 1.35) for _ in range(k)]
-            acc = 0.0
-            for q in range(k):
-                a0 = s0 + sd * acc / sum(w); acc += w[q]; a1 = s0 + sd * acc / sum(w)
-                shots.append(dict(i=i, src=src, f0=int(a0 * FPS), f1=int(a1 * FPS), move=MOVES[mi % len(MOVES)], part=part,
-                                  credit=(arch.get(str(i), {}).get("credit") if src.endswith("_a.jpg") else None)))
-                mi += 1 + (rr.random() < 0.3); part += 1
+        # her gorsel TEK cekim: tek yonlu tek kamera hareketi, sonra yeni gorsel (ayni gorsel ekranda tekrar edilmez)
+        for part, (src, (a0, a1)) in enumerate(zip(fr, variety.frame_spans(job, i, t0, dur, len(fr)))):
+            shots.append(dict(i=i, src=src, f0=int(a0 * FPS), f1=int(a1 * FPS), move=MOVES[mi % len(MOVES)], part=part,
+                              credit=(arch.get(str(i), {}).get("credit") if src.endswith("_a.jpg") else None)))
+            mi += 1 + (rr.random() < 0.3)
     shots[0]["f0"] = 0
     card_style, hook_style, end_style = rc.get("card", "lower_left"), rc.get("hook", "center"), rc.get("end", "brand_tagline")
     cta_pos = [((W - 120, 110), "rs"), ((120, 110), "ls"), ((W // 2, H - 90), "ms"), ((W - 120, H - 80), "rs")][CTA_SPOTS_I(rc)]
