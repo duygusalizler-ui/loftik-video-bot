@@ -87,7 +87,11 @@ def make(job, when_ts=None):
     if when_ts and when_ts < time.time() + 20 * 60:
         when_ts = None  # cok yakin/gecmis saat planlanamaz -> hemen yayin
     if "video" not in st:
-        st["video"] = upload_long(page, tok, os.path.join(job, "final.mp4"), title, desc, when_ts, os.path.join(job, "thumbnail.jpg"))
+        vp = os.path.join(job, "facebook_vertical.mp4")
+        vp = vp if os.path.exists(vp) else os.path.join(job, "final.mp4")
+        th = os.path.join(job, "facebook_cover.jpg")
+        th = th if os.path.exists(th) else os.path.join(job, "thumbnail.jpg")
+        st["video"] = upload_long(page, tok, vp, title, desc, when_ts, th)
         jsave(done, st); log("facebook uzun video yuklendi:", st["video"])
     rp = os.path.join(job, "facebook_reel.mp4")
     if "reel" not in st and os.path.exists(rp) and reel:

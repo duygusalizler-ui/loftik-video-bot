@@ -1,6 +1,8 @@
-"""Facebook surumu (elle yukleme icin): ayni uzun video + Facebook metni + dikey Reels fragmani.
-Cikti: <is>/facebook.txt (video ve Reels metni), facebook_reel.mp4 (9:16, ~55 sn, videonun ilk dakikasi)
-Uzun video olarak final.mp4 ve kapak olarak thumbnail.jpg aynen kullanilir."""
+"""Facebook surumu. FB_MODE (varsayilan 'vertical'):
+  vertical: TAM uzun videonun dikey (9:16) hali -> facebook_vertical.mp4 + dikey, yazisiz, hikaye anlatan kapak -> facebook_cover.jpg
+            (Facebook uzun hikayeleri dikey Reels akisinda dagitiyor; fragman yuklenmez)
+  classic : yatay uzun video (final.mp4) + ~55 sn dikey fragman (facebook_reel.mp4)
+Metin: facebook.txt"""
 import os, re, subprocess, sys
 from common import CH, E, jload, log
 
@@ -46,11 +48,54 @@ def reel(job, story, timing):
     return out
 
 
+MODE = (E("FB_MODE") or CH.get("facebook_mode") or "vertical").lower()
+
+COVER = """You are the art director of a documentary page on Facebook. Design ONE vertical cover picture (9:16) that tells the whole
+story in a single frozen moment, like a movie poster without text: a dramatic, true moment from the story with a visible hidden
+detail or tension that makes people ask "what happens next?". Use only true facts below. People are seen from behind, in silhouette
+or with faces hidden (hood, shadow, distance). No text, no letters. Return ONLY JSON: {{"scene": "detailed visual description, max 70 words"}}
+TITLE: {title}
+FACTS:
+{facts}"""
+
+
+def vertical(job):
+    """Tam uzun videonun dikey hali: ortada 16:9 video, ust/alt bulanik dolgu, ustte kanal adi. Ses kopyalanir (yeniden kodlanmaz)."""
+    src, out = os.path.join(job, "final.mp4"), os.path.join(job, "facebook_vertical.mp4")
+    if os.path.exists(out):
+        return out
+    vf = ("[0:v]split=2[a][b];[a]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,boxblur=10:2,scale=1080:1920,"
+          "eq=brightness=-0.14[bg];[b]scale=1080:-2[fg];[bg][fg]overlay=0:(H-h)/2,"
+          f"drawtext=fontfile={FONT}:text='{BRAND}':fontsize=54:fontcolor=white:borderw=5:bordercolor=0x05080E:x=(w-tw)/2:y=h*0.13[v]")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-filter_complex", vf, "-map", "[v]", "-map", "0:a", "-c:v", "libx264",
+                    "-preset", E("X264_PRESET") or "veryfast", "-crf", "23", "-pix_fmt", "yuv420p", "-c:a", "copy",
+                    "-movflags", "+faststart", out + ".part.mp4"], check=True)
+    os.replace(out + ".part.mp4", out)
+    log("facebook dikey tam video hazir")
+    return out
+
+
+def cover(job, story):
+    out = os.path.join(job, "facebook_cover.jpg")
+    if os.path.exists(out):
+        return out
+    import images
+    from common import gemini
+    facts = "\n".join(f"- {f}" for f in (story.get("facts") or [])[:25]) or "\n".join(f"- {b['text']}" for b in story["beats"][:20])
+    sc = gemini(COVER.format(title=story.get("title", ""), facts=facts), "Design it now.", temperature=0.7).get("scene") \
+        or story["beats"][0]["scene"]
+    vb = images.bible(job, story).get("bible", "")
+    images.cf(images.STYLE + (f"[Visual identity: {vb}] " if vb else "") + "vertical movie-poster composition, " + str(sc), out, 768, 1344)
+    images.soften_faces(out)
+    log("facebook dikey kapak hazir")
+    return out
+
+
 def make(job, story, timing, meta):
     tags = hashtags(story.get("tags"))
     music = (f"Music: \"{story['_music']}\" by Kevin MacLeod (incompetech.com), licensed under CC BY 4.0") if story.get("_music") else ""
-    disclosure = ("Illustrations are AI-generated reconstructions based on historical records; the events, places and dates are real. "
-                  "Narration uses a synthetic voice.")
+    disclosure = CH.get("disclosure") or ("Illustrations are AI-generated reconstructions based on historical records; the events, places and dates are real. "
+                                          "Narration uses a synthetic voice.")
     long_desc = "\n".join(x for x in [
         story.get("description", "").strip(), "",
         CH.get("follow_line") or "Follow the page for a new true winter survival story every week.",
@@ -60,6 +105,18 @@ def make(job, story, timing, meta):
     hook = (story.get("description") or story["title"]).strip().split("\n")[0]
     reel_desc = f"{hook}\n\nWatch the full {round(meta.get('minutes') or 20)}-minute story on our page.\n\n{disclosure}\n{music}\n\n{tags}".replace("\n\n\n", "\n\n")
     rp = None
+    if MODE == "vertical":
+        vp = vertical(job)
+        cv = None
+        try:
+            cv = cover(job, story)
+        except Exception as e:
+            log("facebook kapagi yapilamadi (YouTube kapagi kullanilacak):", str(e)[:150])
+        txt = (f"===== 1) UZUN VIDEO  (dosya: {os.path.basename(vp)}, kapak: {os.path.basename(cv) if cv else 'thumbnail.jpg'}) =====\n\n"
+               f"TITLE: {story['title'][:250]}\n\n{long_desc}\n\nFIRST COMMENT: {story.get('pinned_comment', '')}\n")
+        open(os.path.join(job, "facebook.txt"), "w", encoding="utf-8").write(txt)
+        log("facebook metni hazir (dikey tam video)")
+        return vp
     try:
         rp = reel(job, story, timing)
     except Exception as e:
