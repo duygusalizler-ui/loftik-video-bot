@@ -4,6 +4,9 @@
   - Kanalin gunu geldiyse ve saat >= start ise o gun icin yeni video baslar; yayin o gunun publish saatine planlanir
     (yetismezse pipeline ertesi gunun ayni saatine kaydirir).
   - Haftada en fazla max_per_week (varsayilan 2) video: seri uretim yok.
+  - Yedek video (buffer, varsayilan 1): kanal gunu disinda bir video onceden hazirlanir (READY). Kanal gunu gelince once hazir
+    yedek yayina verilir (hata/kota olsa bile yayin kacmaz), sonra yerine yenisi uretilir. Yedek isler sadece 07:00-12:00 arasi
+    baslar ki ertesi sabahki uretime yetissin.
   - 14 gunden eski bitmis islerin buyuk video dosyalari silinir (disk dolmasin).
 Kullanim: python factory.py                 (bir tur)
           python factory.py status          (kanallarin durumu)
@@ -34,7 +37,27 @@ def jobs(c):
 
 
 def open_job(c):
-    return next((j for j in jobs(c) if not os.path.exists(os.path.join(j, "DONE"))), None)
+    return next((j for j in jobs(c) if not os.path.exists(os.path.join(j, "DONE")) and not os.path.exists(os.path.join(j, "READY"))), None)
+
+
+def ready_job(c):
+    return next((j for j in jobs(c) if os.path.exists(os.path.join(j, "READY")) and not os.path.exists(os.path.join(j, "DONE"))), None)
+
+
+def plan(j):
+    try:
+        return json.load(open(os.path.join(j, "plan.json")))
+    except Exception:
+        return {}
+
+
+def slot_taken(c, today):
+    """Bugunun yayin hakki kullanildi mi (yeni uretim ya da yedekten yayin)."""
+    for j in jobs(c):
+        p = plan(j)
+        if p.get("slot_day") == today or (os.path.basename(j).startswith(today) and not p.get("buffer")):
+            return True
+    return False
 
 
 def week_count(c):
@@ -65,14 +88,28 @@ def cleanup(c, days=14):
                     pass
 
 
-def new_job(c, now):
+def new_job(c, now, buffer=False):
     ph, pm = map(int, c.get("publish", "22:00").split(":"))
     job = os.path.join(c["_data"], "jobs", now.strftime("%Y%m%d-%H%M"))
     os.makedirs(job, exist_ok=True)
     when = now.replace(hour=ph, minute=pm, second=0, microsecond=0)
-    json.dump({"channel": c["id"], "publish_at": when.isoformat(), "created": now.isoformat()}, open(os.path.join(job, "plan.json"), "w"))
-    log(f"{c['name']}: yeni video basladi, yayin {when.strftime('%d.%m %H:%M')} (yetismezse ertesi gun ayni saat)")
+    p = {"channel": c["id"], "publish_at": when.isoformat(), "created": now.isoformat(), "slot_day": now.strftime("%Y%m%d")}
+    if buffer:
+        p = {"channel": c["id"], "publish_at": None, "created": now.isoformat(), "buffer": True}
+    json.dump(p, open(os.path.join(job, "plan.json"), "w"))
+    log(f"{c['name']}: " + ("yedek video uretimi basladi (kanalin bir sonraki gununde yayina girecek)" if buffer else
+                            f"yeni video basladi, yayin {when.strftime('%d.%m %H:%M')} (yetismezse ertesi gun ayni saat)"))
     return job
+
+
+def release(c, j, now):
+    """Hazir yedek videoyu bugunun yayin saatine planla ve yukle."""
+    ph, pm = map(int, c.get("publish", "22:00").split(":"))
+    p = plan(j)
+    p.update(publish_at=now.replace(hour=ph, minute=pm, second=0, microsecond=0).isoformat(), released=True, slot_day=now.strftime("%Y%m%d"))
+    json.dump(p, open(os.path.join(j, "plan.json"), "w"))
+    os.remove(os.path.join(j, "READY"))
+    log(f"{c['name']}: hazir yedek video bugun {ph:02d}:{pm:02d} yayinina veriliyor ({os.path.basename(j)})")
 
 
 def tick():
@@ -94,23 +131,41 @@ def tick():
         if now < now.replace(hour=sh, minute=sm, second=0, microsecond=0):
             continue
         today = now.strftime("%Y%m%d")
-        if any(os.path.basename(j).startswith(today) for j in jobs(c)):
-            continue  # bugunun videosu zaten basladi/bitti
+        if slot_taken(c, today):
+            continue  # bugunun videosu zaten basladi/bitti/yedekten verildi
         if week_count(c) >= int(c.get("max_per_week", 2)):
             log(f"{c['name']}: bu haftanin sinirina ulasildi"); continue
-        new_job(c, now)
+        r = ready_job(c)
+        if r:
+            release(c, r, now)
+        else:
+            new_job(c, now)
         return run(c)  # gunde tek kanal
+    # 3) yedek: her kanalin hazirda bekleyen 1 videosu olsun (sadece 07:00-12:00 arasi baslar)
+    for c in chs:
+        if int(c.get("buffer", 1)) < 1 or ready_job(c) or open_job(c):
+            continue
+        tz = ZoneInfo(c.get("tz") or "Europe/Istanbul")
+        now = dt.datetime.now(tz)
+        sh, sm = map(int, c.get("start", "07:00").split(":"))
+        if not (now.replace(hour=sh, minute=sm, second=0, microsecond=0) <= now < now.replace(hour=12, minute=0, second=0, microsecond=0)):
+            continue
+        new_job(c, now, buffer=True)
+        return run(c)
     log("bekleyen is yok")
     return 0
 
 
 def comments():
-    """Yayina giren videolara tartisma yorumu (uretimden bagimsiz, ayri kilitle her 15 dk)."""
+    """Yayina giren videolara tartisma yorumu + haftalik topluluk gonderisi (uretimden bagimsiz, ayri kilitle her 15 dk)."""
     for c in channels():
         for j in jobs(c):
             if os.path.exists(os.path.join(j, "uploaded.json")) and not os.path.exists(os.path.join(j, "comment.json")):
                 env = dict(os.environ, CHANNEL=c["id"], UF_DATA=c["_data"])
                 subprocess.run([sys.executable, os.path.join(ROOT, "community.py"), j], env=env, cwd=ROOT)
+        # haftalik topluluk gonderisi (kanal basina haftada 1, post_day gunu post_time saatinden sonra)
+        env = dict(os.environ, CHANNEL=c["id"], UF_DATA=c["_data"])
+        subprocess.run([sys.executable, os.path.join(ROOT, "social.py")], env=env, cwd=ROOT)
 
 
 def status():
@@ -120,9 +175,9 @@ def status():
               f" bu hafta={week_count(c)}/{c.get('max_per_week', 2)}")
         print("   yarim is:", j or "yok")
         for x in jobs(c)[-5:]:
-            st = open(os.path.join(x, "DONE")).read().strip() if os.path.exists(os.path.join(x, "DONE")) else "devam ediyor"
-            plan = os.path.join(x, "plan.json")
-            pa = json.load(open(plan)).get("publish_at", "")[:16] if os.path.exists(plan) else ""
+            st = open(os.path.join(x, "DONE")).read().strip() if os.path.exists(os.path.join(x, "DONE")) else \
+                ("YEDEK HAZIR" if os.path.exists(os.path.join(x, "READY")) else ("yedek uretiliyor" if plan(x).get("buffer") else "devam ediyor"))
+            pa = (plan(x).get("publish_at") or "-")[:16]
             print(f"   {os.path.basename(x)}  {st:12}  yayin {pa}")
 
 

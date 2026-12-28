@@ -181,3 +181,22 @@ def gemini(system, prompt, temperature=0.7, max_tokens=30000):
             _PROVIDER = "cf"
             return _cloudflare_llm(system, prompt, temperature, min(max_tokens, 12000))
         raise
+
+
+def past_videos():
+    """Kanalin yaptigi/yapmakta oldugu videolar: history.json + yayina hazir bekleyen (yedek) ve uretimdeki isler.
+    Konu tekrari kontrolu bunu kullanir, yedekteki video da 'yapilmis' sayilir."""
+    import glob
+    out = list(jload(os.path.join(DATA, "history.json"), []))
+    seen = {h.get("job") for h in out}
+    for j in sorted(glob.glob(os.path.join(DATA, "jobs", "*"))):
+        b = os.path.basename(j)
+        if b in seen or (os.path.exists(os.path.join(j, "DONE")) and open(os.path.join(j, "DONE")).read().strip() == "failed"):
+            continue
+        st = jload(os.path.join(j, "story.json")) or {}
+        rs = jload(os.path.join(j, "research.json")) or {}
+        t = st.get("title") or rs.get("title")
+        tp = st.get("topic") or (rs.get("topic") or {}).get("topic")
+        if t or tp:
+            out.append({"title": t or "", "topic": tp or "", "job": b})
+    return out

@@ -20,7 +20,7 @@ def week_count():
 
 def open_job():
     for j in sorted(glob.glob(os.path.join(JOBS, "*"))):
-        if os.path.isdir(j) and not os.path.exists(os.path.join(j, "DONE")):
+        if os.path.isdir(j) and not os.path.exists(os.path.join(j, "DONE")) and not os.path.exists(os.path.join(j, "READY")):
             return j
     return None
 
@@ -97,6 +97,12 @@ def main(force=False):
                 FB.make(job, st, tm, meta)
             except Exception as e:
                 log("facebook surumu atlandi:", e)
+        plan = jload(os.path.join(job, "plan.json"), {}) or {}
+        if plan.get("buffer") and not plan.get("released"):  # yedek video: hazir, kanalin bir sonraki gununde yayina verilecek
+            open(os.path.join(job, "READY"), "w").write(time.strftime("%Y-%m-%d %H:%M"))
+            log("yedek video hazir, kanalin bir sonraki gununde yayina verilecek:", st["title"])
+            telegram(f"{NAME}: yedek video hazir: {st['title']}")
+            return 0
         when = publish_ts(job)
         up = U.make(job, meta, when)
         fb = None

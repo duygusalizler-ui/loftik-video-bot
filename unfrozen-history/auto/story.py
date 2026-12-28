@@ -71,8 +71,9 @@ def facts_block(t):
 
 
 def pick_topic():
-    hist = jload(os.path.join(DATA, "history.json"), [])
-    done = {h["topic"].lower() for h in hist}
+    from common import past_videos
+    hist = past_videos()
+    done = {h.get("topic", "").lower() for h in hist}
     topics = jload(os.path.join(DATA, "topics.json")) or jload(os.path.join(ROOT, CH.get("topics", "topics.json")), [])
     # sifir hata: dogrulanmis bilgi listesi (facts) olan konular once; listesiz konu sadece ALLOW_NO_FACTS=yes ise
     titles = [h.get("title", "") + " " + h.get("topic", "") for h in hist]

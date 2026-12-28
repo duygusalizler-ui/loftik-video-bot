@@ -5,7 +5,7 @@
 4) Paket: 5 baslik/kapak adayi -> en iyisi; rakip basliklarini kopyalamaz (benzerlik kontrolu)
 Cikti: <is>/research.json ; kanal hafizasi: DATA/learnings.json, DATA/suggested_topics.json"""
 import difflib, json, os, re, sys, urllib.parse, urllib.request
-from common import CH, DATA, ROOT, E, gemini, jload, jsave, log
+from common import CH, DATA, ROOT, E, gemini, jload, jsave, log, past_videos
 import yt
 
 WIKI_UA = {"User-Agent": "UnfrozenHistoryResearch/1.0 (https://github.com/duygusalizler-ui/loftik-video-bot; documentary fact research)"}
@@ -121,11 +121,11 @@ def same_event(topic, titles):
 
 
 def candidates(own_titles=()):
-    hist = jload(os.path.join(DATA, "history.json"), [])
-    done = {h["topic"].lower() for h in hist}
+    hist = past_videos()
+    done = {h.get("topic", "").lower() for h in hist}
     base = jload(os.path.join(DATA, "topics.json")) or jload(os.path.join(ROOT, CH.get("topics", "topics.json")), [])
     sugg = jload(os.path.join(DATA, "suggested_topics.json"), [])
-    titles = list(own_titles) + [h.get("title", "") for h in hist]
+    titles = list(own_titles) + [h.get("title", "") + " " + h.get("topic", "") for h in hist]
     seen, out = set(), []
     for t in base + sugg:
         k = t["topic"].lower()
@@ -170,7 +170,7 @@ def make(job):
     if st.get("learnings"):
         jsave(os.path.join(DATA, "learnings.json"), [str(x) for x in st["learnings"]][:12])
     sugg = jload(os.path.join(DATA, "suggested_topics.json"), [])
-    known = {c["topic"].lower() for c in cands} | {h["topic"].lower() for h in jload(os.path.join(DATA, "history.json"), [])}
+    known = {c["topic"].lower() for c in cands} | {h.get("topic", "").lower() for h in past_videos()}
     for t in st.get("new_topics", [])[:5]:
         if isinstance(t, dict) and t.get("topic") and t["topic"].lower() not in known \
                 and not already_covered(t["topic"], [o["title"] for o in own] + [c["topic"] for c in cands]):
@@ -180,7 +180,7 @@ def make(job):
     order = [int(st.get("pick", 0))] if str(st.get("pick", "0")).isdigit() and int(st.get("pick", 0)) < len(cands) else []
     order += [i for i in range(len(cands)) if i not in order]
     topic, wtitle, wtext = None, "", ""
-    titles_all = [o["title"] for o in own] + [h.get("title", "") for h in jload(os.path.join(DATA, "history.json"), [])]
+    titles_all = [o["title"] for o in own] + [h.get("title", "") for h in past_videos()]
     for i in order[:8]:
         c = dict(cands[i])
         dup = same_event(c["topic"], titles_all)
@@ -203,7 +203,7 @@ def make(job):
     log(f"konu: {topic['topic']} · {len(facts)} dogrulanmis bilgi" + (f" (Wikipedia: {wtitle})" if wtitle else ""))
     import variety
     rc = variety.recipe(job)
-    recent = [o["title"] for o in own[:8]] + [h.get("title", "") for h in jload(os.path.join(DATA, "history.json"), [])[-8:]]
+    recent = [o["title"] for o in own[:8]] + [h.get("title", "") for h in past_videos()[-8:]]
     pattern_note = (f"\n\nTITLE PATTERN for this video: {variety.TITLE_PATTERNS[rc['title_pattern']]}. At least 3 of the 5 candidates must use it."
                     "\nRECENT TITLES OF THIS CHANNEL (never start the same way, never reuse their structure or signature words):\n"
                     + "\n".join(f"- {t}" for t in recent if t))
