@@ -23,7 +23,9 @@ if CH.get("style_rules"):
 
 SCENE_RULES = CH.get("scene_rules") or """For EVERY beat also write "scene": a concrete visual description for an illustrator of exactly what is on screen during that sentence:
 place, period-correct clothing, objects, weather, light, action, camera distance (wide / medium / close detail).
-People are always seen from behind, in silhouette, far away, or with faces hidden by hoods/scarves/shadow. Never a visible face.
+People are always seen from behind, in silhouette, far away, or with faces hidden by hoods/scarves/shadow. Never a visible face.""" + ("" if not CH.get("figures") else """
+(Channel look: every person is drawn as a faceless mannequin with a blank smooth head, so people MAY face the camera; show emotion through
+posture, hands and body language.)""") + """
 Never modern objects. Never text or signs in the image. Vary the scenes: wide landscapes, close details (hands, tools, food, boots,
 fire, maps on a table), groups, single figures, interiors. Two beats in a row must not show the same picture.
 "weather": one of blizzard, snow, calm, night, indoor, thaw (true season of that moment)."""

@@ -8,7 +8,7 @@ art arda ayni sahne. "Tarife tam uymuyor" sadece ana konu bambaskaysa sayilir ve
 3) Teknik son kontrol: siyah kare, donmus goruntu, uzun sessizlik, sure uyumu.
 Cikti: <is>/qc.json"""
 import base64, json, os, re, shutil, subprocess, sys, urllib.request
-from common import E, QuotaWait, jload, jsave, log, telegram
+from common import CH, E, QuotaWait, jload, jsave, log, telegram
 
 MODELS = [E("CF_VISION_MODEL") or "@cf/meta/llama-4-scout-17b-16e-instruct", "@cf/mistralai/mistral-small-3.1-24b-instruct"]
 TYPES = """Defect types:
@@ -29,6 +29,12 @@ ASK_FRAME = """You inspect a frame of a finished TV documentary. Story period an
 Falling snowflakes, film grain, a soft vignette, a frosty icy border and title text in the lower-left corner are intentional: ignore them.
 """ + TYPES
 HARD = {"text", "anatomy", "face", "modern", "era", "glitch"}
+if CH.get("figures"):  # kanalin imzasi: yuzsuz manken figurler -> manken kafasi dogru, gercek insan yuzu hata
+    _F = ('- "face": any person (even a small or distant figure) who has a real human face with eyes, nose or mouth. '
+          'Blank smooth faceless mannequin heads are intended and correct: never report them')
+    TYPES = re.sub(r'- "face": [^\n]*', lambda m: _F, TYPES)
+    ASK = re.sub(r'- "face": [^\n]*', lambda m: _F, ASK)
+    ASK_FRAME = re.sub(r'- "face": [^\n]*', lambda m: _F, ASK_FRAME)
 
 
 def vision(img_path, prompt, models=None):
@@ -83,6 +89,9 @@ QUESTIONS = {
     "era": "Do the people, clothing, weapons or ships clearly belong to a completely different era (for example Vikings, knights, WWII soldiers, a modern steel cruise liner) than {period}?",
     "glitch": "Is there an obvious rendering glitch: warped or smeared areas, doubled objects, torn image parts, or empty black/blank patches?",
 }
+if CH.get("figures"):
+    QUESTIONS["face"] = ("Does any person in this picture, even a small or distant one, have a real human face with visible eyes, nose or mouth? "
+                         "Blank smooth faceless mannequin heads do NOT count.")
 
 
 def confirm(img, typ, period):

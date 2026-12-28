@@ -89,7 +89,7 @@ def recipe(job):
         "grade_shift": round(rnd.uniform(-0.03, 0.03), 3),
     }
     # bazi videolarda ikinci bir tarz (ornegin gecmise donuslerde) karisir
-    if rnd.random() < 0.5:
+    if len(styles) > 1 and rnd.random() < 0.5:
         r["second_style"] = rnd.choice([s for s in styles if s != r["art_style"]])
     for k in ("structure", "opening", "title_pattern", "art_style", "card", "hook", "end", "rhythm"):
         hist.setdefault(k, []).append(r[k]); hist[k] = hist[k][-12:]

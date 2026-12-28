@@ -1,7 +1,7 @@
 """Gorseller: her beat icin Cloudflare Workers AI (FLUX.2 klein, bedava kota) ile 'Buz ve kor' tarzinda sahne.
 Kota dolarsa ertesi gun (UTC) kaldigi yerden devam eder. Yuz gorunurse yumusatilir; kenardaki imza/yazi icin %3 kirpilir.
 Cikti: <is>/img/bNNN.jpg"""
-import base64, json, math, os, subprocess, sys, time
+import base64, json, math, os, re, subprocess, sys, time
 import variety
 from common import CH, E, QuotaWait, gemini, jload, jsave, log
 
@@ -15,6 +15,9 @@ WEATHER = {"blizzard": "heavy blizzard, swirling snow", "snow": "falling snow", 
 
 if CH.get("image_style"):
     STYLE = CH["image_style"].rstrip() + " Scene: "
+if CH.get("figures"):  # kanal imzasi: yuzsuz manken figurler (yuzler hic gorunmez ama insanlar onden de gorunebilir)
+    STYLE = re.sub(r"people seen from behind or in silhouette with faces hidden, ", "", STYLE)
+    STYLE = STYLE.replace(" Scene: ", " " + CH["figures"].rstrip(". ") + ". Scene: ") if " Scene: " in STYLE else STYLE + CH["figures"]
 
 
 MEDIUM = CH.get("image_medium") or "dark cinematic matte painting, painterly brushwork, moody chiaroscuro"
@@ -27,7 +30,7 @@ def style_for(job, b=None):
     if not rc:
         return STYLE
     name = rc["second_style"] if (rc.get("second_style") and b and b.get("chapter") == 1) else rc["art_style"]
-    if name == "matte" and not CH.get("image_medium"):
+    if name == "native" or (name == "matte" and not CH.get("image_medium")):
         return STYLE
     med = variety.style_text(name)
     return STYLE.replace(MEDIUM, med, 1) if MEDIUM in STYLE else med + ", " + STYLE
