@@ -1,11 +1,12 @@
 """Kurgu/render: her beat'in gorseli derinlik haritasiyla 2.5D kamera hareketine sokulur (ozne hep ortada),
 konusmaya gore 2-4 sn'de bir kesme, katmanli kar, kanal imzasi buz gecisleri (bolum degisiminde), bolum kartlari, CTA, kapanis.
 Kareler diske yazilmaz, dogrudan ffmpeg'e akar. Cikti: <is>/video.mp4 (sessiz)"""
-import math, os, subprocess, sys
+import math, os, random, subprocess, sys
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 from common import CH, E, jload, log
+import variety
 
 BRAND = (E("BRAND") or "UNFROZEN HISTORY").upper()
 TAGLINE = CH.get("end_tagline") or "TRUE STORIES FROM THE COLDEST MOMENTS IN HISTORY"
@@ -38,7 +39,7 @@ def load(img_path, dep_path):
 def grade(img, warm=0.0):
     # Unfrozen paleti: golgeler camgobegi/soguk, isiklar hafif sicak; doygunluk biraz dusuk. grade=neutral kanallarda sadece kontrast.
     if CH.get("grade", "cold") == "neutral":
-        return np.clip((img - 0.5) * 1.06 + 0.5, 0, 1)
+        return np.clip((img - 0.5) * 1.06 + 0.5 + np.array([warm, warm * 0.3, -warm], np.float32), 0, 1)
     lum = img @ np.array([0.299, 0.587, 0.114], np.float32)
     img = img * 0.85 + lum[..., None] * 0.15
     sh = (1 - lum)[..., None]
@@ -180,16 +181,51 @@ MOVES = [("push", 1.0, 1.14, 80, 1), ("orbit", 1.08, 1.15, 110, -1), ("pull", 1.
 SNOW = {"blizzard": (1.6, 2.4), "snow": (1.0, 1.2), "calm": (0.25, 0.3), "night": (0.6, 0.7), "indoor": (0.0, 0.0), "thaw": (0.0, 0.0)}
 
 
+def CTA_SPOTS_I(rc):
+    return variety.CTA_SPOTS.index(rc["cta_at"]) if rc.get("cta_at") in variety.CTA_SPOTS else 0
+
+
+def hook_lines(style, hook, a):
+    if style == "lower_third":
+        return [(hook, SERIF_B, 64, (150, H - 150), "ls", a, 1), (BRAND, SERIF_B, 26, (152, H - 96), "ls", a * 0.8, 2)]
+    if style == "top":
+        return [(hook, SERIF_B, 66, (W // 2, 150), "mm", a, 1), (BRAND, SERIF_B, 26, (W // 2, 215), "mm", a * 0.8, 2)]
+    return [(hook, SERIF_B, 78, (W // 2, H // 2 - 20), "mm", a, 1), (BRAND, SERIF_B, 30, (W // 2, H // 2 + 56), "mm", a * 0.8, 2)]
+
+
+def card_lines(style, b, a):
+    t, s = b["card"]["title"].upper(), b["card"].get("sub", "").upper()
+    if style == "center_big":
+        return [(t, SERIF_B, 66, (W // 2, H // 2 - 10), "mm", a, 2), (s, SERIF_B, 30, (W // 2, H // 2 + 58), "mm", a * 0.85, 1)]
+    if style == "top_bar":
+        return [(t, SERIF_B, 48, (W // 2, 120), "mm", a, 1), (s, SERIF_B, 28, (W // 2, 172), "mm", a * 0.85, 1)]
+    if style == "chapter_number":
+        return [(f"CHAPTER {b.get('chapter', '')}", SERIF_B, 28, (W // 2, H // 2 - 78), "mm", a * 0.8, 2),
+                (t, SERIF_B, 60, (W // 2, H // 2 - 10), "mm", a, 1), (s, SERIF_B, 28, (W // 2, H // 2 + 52), "mm", a * 0.85, 1)]
+    if style == "minimal_right":
+        return [(t, SERIF_B, 46, (W - 150, H - 140), "rs", a, 1), (s, SERIF_B, 26, (W - 150, H - 96), "rs", a * 0.85, 1)]
+    return [(t, SERIF_B, 54, (150, H - 140), "ls", a, 1), (s, SERIF_B, 32, (152, H - 92), "ls", a * 0.85, 1)]
+
+
+def end_lines(style, a, t):
+    if style == "question":
+        return [(BRAND, SERIF_B, 64, (W // 2, H // 2 - 30), "mm", a, 2), ("TELL US IN THE COMMENTS", SERIF_B, 30, (W // 2, H // 2 + 46), "mm", a * 0.85, 1)]
+    if style == "next_story":
+        return [(BRAND, SERIF_B, 70, (W // 2, H // 2 - 20), "mm", a, 2), ("NEW STORIES EVERY WEEK", SERIF_B, 30, (W // 2, H // 2 + 54), "mm", a * 0.85, 1)]
+    if style == "quiet":
+        return [(BRAND, SERIF_B, 54, (W // 2, H // 2), "mm", min(1, t / 0.6), 3)]
+    return [(BRAND, SERIF_B, 76, (W // 2, H // 2 - 10), "mm", a, 2), (TAGLINE, SERIF_B, 30, (W // 2, H // 2 + 64), "mm", a * 0.85, 0)]
+
+
 def depth_maps(imgdir, n):
-    todo = [i for i in range(n) if not os.path.exists(os.path.join(imgdir, f"b{i:03d}_d.png"))]
+    todo = [f for i in range(n) for f in variety.beat_frames(imgdir, i) if not os.path.exists(f[:-4] + "_d.png")]
     if not todo:
         return
     import torch
     from transformers import pipeline
     torch.set_num_threads(max(1, (os.cpu_count() or 2)))
     p = pipeline("depth-estimation", model="depth-anything/Depth-Anything-V2-Small-hf", device=-1)
-    for k, i in enumerate(todo):
-        f = os.path.join(imgdir, f"b{i:03d}.jpg")
+    for k, f in enumerate(todo):
         im = Image.open(f).convert("RGB")
         d = np.asarray(p(im)["depth"], dtype=np.float32)
         d = (d - d.min()) / (d.max() - d.min() + 1e-6)
@@ -209,18 +245,34 @@ def make(job, story, timing):
     total = timing["total"]
     END = 3.0
     nf = int((total + END) * FPS)
-    # cekim listesi
-    shots, mi = [], 0
+    # cekim listesi: beat (cumle) sinirlarinda kesme; uzun beat'lerde ek gorseller sirayla; her gorsel kendi araliginda
+    # videonun ritmine gore (tarif: calm/standard/brisk) farkli uzunlukta cekimlere bolunur -> kesmeler esit aralikli olmaz
+    rc = variety.recipe(job)
+    rmin, rmax = variety.RHYTHMS.get(rc.get("rhythm"), (2.0, 4.2))
+    rr = random.Random(os.path.basename(job.rstrip("/")))
+    durs = variety.beat_durations(timing, n)
+    arch = jload(os.path.join(job, "archival.json"), {})
+    shots, mi = [], rr.randrange(len(MOVES))
     for i in range(n):
-        t0, t1 = ranges[i]
-        if i + 1 < n:
-            t1 = ranges[i + 1][0]
-        dur = max(0.8, t1 - t0)
-        k = max(1, min(4, round(dur / 3.3)))
-        for j in range(k):
-            shots.append(dict(i=i, f0=int((t0 + dur * j / k) * FPS), f1=int((t0 + dur * (j + 1) / k) * FPS), move=MOVES[mi % len(MOVES)], part=j))
-            mi += 1
+        t0, dur = ranges[i][0], durs[i]
+        fr = variety.beat_frames(imgdir, i)
+        m, part = len(fr), 0
+        for j, src in enumerate(fr):
+            s0, sd = t0 + dur * j / m, dur / m
+            k = max(1, math.ceil(sd / rmax))
+            if k > 1 and sd / k < rmin:
+                k = max(1, int(sd // rmin))
+            w = [rr.uniform(0.65, 1.35) for _ in range(k)]
+            acc = 0.0
+            for q in range(k):
+                a0 = s0 + sd * acc / sum(w); acc += w[q]; a1 = s0 + sd * acc / sum(w)
+                shots.append(dict(i=i, src=src, f0=int(a0 * FPS), f1=int(a1 * FPS), move=MOVES[mi % len(MOVES)], part=part,
+                                  credit=(arch.get(str(i), {}).get("credit") if src.endswith("_a.jpg") else None)))
+                mi += 1 + (rr.random() < 0.3); part += 1
     shots[0]["f0"] = 0
+    card_style, hook_style, end_style = rc.get("card", "lower_left"), rc.get("hook", "center"), rc.get("end", "brand_tagline")
+    cta_pos = [((W - 120, 110), "rs"), ((120, 110), "ls"), ((W // 2, H - 90), "ms"), ((W - 120, H - 80), "rs")][CTA_SPOTS_I(rc)]
+    shift = float(rc.get("grade_shift", 0.0))
     endf = int(total * FPS)
     chap_start = {i for i, b in enumerate(beats[:n]) if b.get("card")}
     cta = {i for i, b in enumerate(beats[:n]) if "subscribe" in b["text"].lower()}
@@ -241,8 +293,7 @@ def make(job, story, timing):
                     else np.clip(np.full((H, W, 3), (0.07, 0.10, 0.14), np.float32) * (1.25 - EDGE[..., None] * 0.35), 0, 1)
             t = (f - endf) / (END * FPS)
             a = min(1, t / 0.3)
-            tl = text_layer([(BRAND, SERIF_B, 76, (W // 2, H // 2 - 10), "mm", a, 2),
-                             (TAGLINE, SERIF_B, 30, (W // 2, H // 2 + 64), "mm", a * 0.85, 0)])
+            tl = text_layer(end_lines(end_style, a, t))
             fr = endbase * 0.75
             fr = fr * (1 - tl[..., 3:]) + tl[..., :3] * tl[..., 3:]
             ff.stdin.write((np.clip(fr, 0, 1) * 255).astype(np.uint8).tobytes())
@@ -251,10 +302,10 @@ def make(job, story, timing):
             si += 1
         sh = shots[si]
         b = beats[sh["i"]]
-        if cache_i != sh["i"]:
-            p = os.path.join(imgdir, f"b{sh['i']:03d}.jpg")
+        if cache_i != sh["src"]:
+            p = sh["src"]
             im0, dp0 = load(p, p[:-4] + "_d.png")
-            img, dep, subj, cache_i = grade(im0), dp0, subject(dp0), sh["i"]
+            img, dep, subj, cache_i = grade(im0, shift), dp0, subject(dp0), p
         L = max(1, sh["f1"] - sh["f0"])
         t = min(1.0, (f - sh["f0"]) / L)
         fr, dd = camera(img, dep, subj, t, sh["move"])
@@ -277,16 +328,19 @@ def make(job, story, timing):
         fr = frost(fr, min(1, fa))
         lines = []
         sec = f / FPS
-        if hook and sec < 4.5:
+        if hook and sec < 4.5 and hook_style != "none":
             a = min(1, sec / 0.5) * min(1, (4.5 - sec) / 0.4)
-            lines += [(hook, SERIF_B, 78, (W // 2, H // 2 - 20), "mm", a, 1), (BRAND, SERIF_B, 30, (W // 2, H // 2 + 56), "mm", a * 0.8, 2)]
+            lines += hook_lines(hook_style, hook, a)
         if b.get("card") and sh["part"] == 0 and sh["i"] > 0:
             a = min(1, max(0, (t - 0.1) / 0.1)) * min(1, max(0, (0.95 - t) / 0.08)) if L < 4 * FPS else min(1, (f - sh["f0"]) / 10) * min(1, max(0, (3.6 * FPS - (f - sh["f0"])) / 10))
             if a > 0:
-                lines += [(b["card"]["title"].upper(), SERIF_B, 54, (150, H - 140), "ls", a, 1), (b["card"].get("sub", "").upper(), SERIF_B, 32, (152, H - 92), "ls", a * 0.85, 1)]
-        if sh["i"] in cta:
-            a = min(1, (f - sh["f0"]) / 10) if sh["part"] == 0 else 1
-            lines += [(CTA_TEXT, SERIF_B, 34, (W - 120, 110), "rs", a, 0)]
+                lines += card_lines(card_style, b, a)
+        if sh["i"] in cta and not (b.get("card") and sh["part"] == 0):  # bolum karti ile ayni anda ekrana binmesin
+            a = min(1, (f - sh["f0"]) / 10) if sh["part"] <= 1 else 1
+            lines += [(CTA_TEXT, SERIF_B, 34, cta_pos[0], cta_pos[1], a, 0)]
+        if sh.get("credit"):
+            a = min(1, (f - sh["f0"]) / 8) * min(1, max(0, (sh["f1"] - f) / 8))
+            lines += [("Archival photo: " + sh["credit"], SERIF, 24, (W - 60, H - 46), "rs", a * 0.9, 0)]
         if lines:
             tl = text_layer(lines)
             fr = fr * (1 - tl[..., 3:]) + tl[..., :3] * tl[..., 3:]

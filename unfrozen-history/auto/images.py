@@ -1,11 +1,12 @@
 """Gorseller: her beat icin Cloudflare Workers AI (FLUX.2 klein, bedava kota) ile 'Buz ve kor' tarzinda sahne.
 Kota dolarsa ertesi gun (UTC) kaldigi yerden devam eder. Yuz gorunurse yumusatilir; kenardaki imza/yazi icin %3 kirpilir.
 Cikti: <is>/img/bNNN.jpg"""
-import base64, json, os, subprocess, sys, time
+import base64, json, math, os, subprocess, sys, time
+import variety
 from common import CH, E, QuotaWait, gemini, jload, jsave, log
 
-STYLE = ("dark cinematic matte painting, limited palette of icy blue, steel grey and white, with a single warm glowing "
-         "ember-orange light source when it fits the scene, painterly brushwork, moody chiaroscuro, historically accurate, "
+STYLE = ("dark cinematic matte painting, painterly brushwork, moody chiaroscuro, limited palette of icy blue, steel grey and white, "
+         "with a single warm glowing ember-orange light source when it fits the scene, historically accurate, "
          "people seen from behind or in silhouette with faces hidden, main subject in the center of the frame, "
          "no text, no letters, no signature, no watermark, no frame. Scene: ")
 WEATHER = {"blizzard": "heavy blizzard, swirling snow", "snow": "falling snow", "calm": "still cold air", "night": "night, moonlight",
@@ -14,6 +15,22 @@ WEATHER = {"blizzard": "heavy blizzard, swirling snow", "snow": "falling snow", 
 
 if CH.get("image_style"):
     STYLE = CH["image_style"].rstrip() + " Scene: "
+
+
+MEDIUM = CH.get("image_medium") or "dark cinematic matte painting, painterly brushwork, moody chiaroscuro"
+
+
+def style_for(job, b=None):
+    """Bu videonun cizim tarzi (tarif): kanal paleti ayni kalir, cizim teknigi videodan videoya degisir.
+    Ikinci tarz varsa sadece acilis bolumunde kullanilir (prolog gibi)."""
+    rc = variety.recipe(job) if job else None
+    if not rc:
+        return STYLE
+    name = rc["second_style"] if (rc.get("second_style") and b and b.get("chapter") == 1) else rc["art_style"]
+    if name == "matte" and not CH.get("image_medium"):
+        return STYLE
+    med = variety.style_text(name)
+    return STYLE.replace(MEDIUM, med, 1) if MEDIUM in STYLE else med + ", " + STYLE
 
 
 PERIOD = ", " + (CH.get("period_hint") or "period-accurate details for the true time and place of the story")
@@ -83,18 +100,55 @@ def bible(job, story):
 def prompt_for(job, story, b):
     vb = bible(job, story)["bible"]
     wx = (", " + WEATHER.get(b.get("weather"), "")) if CH.get("snow", True) else ""
-    return STYLE + (f"[Visual identity: {vb}] " if vb else "") + b["scene"] + wx + PERIOD
+    return style_for(job, b) + (f"[Visual identity: {vb}] " if vb else "") + b["scene"] + wx + PERIOD
+
+
+EXTRA_SHOT = ["A different shot of the same moment: a close detail (hands, tools, objects, textures) of: ",
+              "A different shot of the same moment: a wide establishing view of the surroundings of: ",
+              "A different shot of the same moment, seen from another angle: "]
+
+
+def prompt_k(job, story, i, k=1):
+    """k=1 ana gorsel, k>=2 ayni anin farkli cekimi (yakin detay / genis plan / baska aci)."""
+    b = story["beats"][i]
+    p = prompt_for(job, story, b)
+    if k > 1:
+        p = p.replace(b["scene"], EXTRA_SHOT[(i + k) % len(EXTRA_SHOT)] + b["scene"], 1)
+    return p
+
+
+def frame_k(path):
+    """'.../b012_2.jpg' -> (12, 2); '.../b012.jpg' -> (12, 1); arsiv '_a' -> (12, 0)"""
+    n = os.path.basename(path)[1:-4]
+    if n.endswith("_a"):
+        return int(n[:-2]), 0
+    p = n.split("_")
+    return int(p[0]), int(p[1]) if len(p) > 1 else 1
+
+
+def extras(job, story):
+    """Uzun beat'ler icin ek gorseller (bNNN_2.jpg, _3...): hicbir gorsel MAX_HOLD saniyeden uzun ekranda kalmasin."""
+    timing = jload(os.path.join(job, "timing.json"))
+    if not timing:
+        return []
+    out = []
+    for i, dur in enumerate(variety.beat_durations(timing, len(story["beats"]))):
+        need = math.ceil(dur / variety.MAX_HOLD)
+        for k in range(2, need + 1):
+            out.append((i, k))
+    return out
 
 
 def make(job, story):
     d = os.path.join(job, "img"); os.makedirs(d, exist_ok=True)
     beats = story["beats"]
-    todo = [i for i in range(len(beats)) if not os.path.exists(os.path.join(d, f"b{i:03d}.jpg"))]
-    log(f"gorseller: {len(beats) - len(todo)}/{len(beats)} hazir, {len(todo)} uretilecek")
-    for n, i in enumerate(todo):
-        b = beats[i]
-        prompt = prompt_for(job, story, b)
-        out = os.path.join(d, f"b{i:03d}.jpg")
+    want = [(i, 1) for i in range(len(beats))] + extras(job, story)
+    name = lambda i, k: os.path.join(d, f"b{i:03d}.jpg" if k == 1 else f"b{i:03d}_{k}.jpg")
+    todo = [(i, k) for i, k in want if not os.path.exists(name(i, k))]
+    log(f"gorseller: {len(want) - len(todo)}/{len(want)} hazir, {len(todo)} uretilecek")
+    for n, (i, k) in enumerate(todo):
+        prompt = prompt_k(job, story, i, k)
+        out = name(i, k)
         for a in range(4):
             try:
                 cf(prompt, out); break

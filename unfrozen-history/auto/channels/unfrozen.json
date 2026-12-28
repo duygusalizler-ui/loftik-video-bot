@@ -27,5 +27,14 @@
  ],
  "facebook": true,
  "facebook_url": "https://www.facebook.com/unfrozenhistory",
- "youtube_url": "https://www.youtube.com/channel/UCX315Yyx6vitoLdvVcekshw"
+ "youtube_url": "https://www.youtube.com/channel/UCX315Yyx6vitoLdvVcekshw",
+ "art_styles": [
+  "matte",
+  "watercolor",
+  "engraving",
+  "oil",
+  "gouache",
+  "charcoal",
+  "graphic"
+ ]
 }

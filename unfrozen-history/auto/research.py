@@ -18,7 +18,9 @@ and a numbered list of CANDIDATE topics. Goal: long-form documentaries that get 
    If OWN CHANNEL ANALYTICS is given, weigh "% watched" and "subscribers gained" more than raw views.
    The video length is fixed by the channel ({minutes} minutes): never write rules about video length.
 2) Pick the ONE candidate most likely to get the most views now (index). Prefer candidates marked facts=yes.
-3) Suggest up to 5 NEW topic ideas in the niche that are proven by competitor views but not yet covered (real, well documented events).
+   NEVER pick a candidate whose event is already covered by one of the OWN VIDEOS (same event under another title counts).
+3) Suggest up to 5 NEW topic ideas in the niche that are proven by competitor views but not yet covered by the OWN VIDEOS or the candidates
+   (real, well documented events).
 Return JSON: {{"learnings": ["..."], "pick": 0, "why": "...", "new_topics": [{{"topic": "Event name, place, years", "hint": "key facts", "why": "..."}}]}}"""
 
 EXTRACT = """From the SOURCE TEXT only, extract 25-40 short factual statements useful for a documentary about: {topic}.
@@ -79,16 +81,61 @@ def too_similar(title, others, lim=0.72):
     return any(difflib.SequenceMatcher(None, t, o.lower()).ratio() > lim for o in others)
 
 
-def candidates():
+GENERIC = {"winter", "winters", "siege", "expedition", "history", "survival", "survive", "survived", "retreat", "blizzard", "great",
+           "party", "frozen", "march", "story", "storm", "storms", "battle", "война", "rescue", "trapped", "coldest", "deadly", "video",
+           "game", "games", "console", "computer", "secret", "hidden", "nightmare", "people", "years", "their", "about", "without",
+           "single", "where", "which", "there", "first", "last", "world", "nintendo", "sega", "sony", "atari", "north", "south"}
+
+
+def key_tokens(text):
+    """Konunun ayirt edici kelimeleri (ozel adlar, yer adlari, yillar)."""
+    toks = re.findall(r"[A-Za-z][A-Za-z'\-]{3,}|\b1[5-9]\d\d\b|\b20\d\d\b", text)
+    return {t.lower().strip("'").removesuffix("'s") for t in toks if t.lower() not in GENERIC and (t[0].isupper() or t.isdigit())}
+
+
+def already_covered(topic, titles):
+    """Kanalda bu olay zaten islenmis mi: ozel ad/yer eslesmesi (en az bir ayirt edici kelime + yil ya da iki kelime)."""
+    k = key_tokens(topic)
+    for t in titles:
+        tl = t.lower()
+        hit = [w for w in k if re.search(r"\b" + re.escape(w), tl)]
+        if len([w for w in hit if not w.isdigit()]) >= 1 and (len(hit) >= 2 or any(len(w) >= 6 for w in hit)):
+            return t
+    return None
+
+
+SAME = """Is the TOPIC the same historical event, person or story as any of the EXISTING VIDEO TITLES (even if worded differently,
+e.g. 'Great Frost of 1709' = 'How a French Village Survived the Coldest Winter in 500 Years (1709)')? Different events in the same
+war or region are NOT the same. Return ONLY JSON: {"same": true or false, "title": "matching title or empty"}"""
+
+
+def same_event(topic, titles):
+    if not titles:
+        return None
+    try:
+        r = gemini(SAME, f"TOPIC: {topic}\nEXISTING VIDEO TITLES:\n" + "\n".join(f"- {t}" for t in titles[:60]), temperature=0)
+        return r.get("title") or "yes" if r.get("same") else None
+    except Exception as e:
+        log("ayni konu kontrolu yapilamadi:", str(e)[:120])
+        return None
+
+
+def candidates(own_titles=()):
     hist = jload(os.path.join(DATA, "history.json"), [])
     done = {h["topic"].lower() for h in hist}
     base = jload(os.path.join(DATA, "topics.json")) or jload(os.path.join(ROOT, CH.get("topics", "topics.json")), [])
     sugg = jload(os.path.join(DATA, "suggested_topics.json"), [])
+    titles = list(own_titles) + [h.get("title", "") for h in hist]
     seen, out = set(), []
     for t in base + sugg:
         k = t["topic"].lower()
-        if k not in done and k not in seen:
-            seen.add(k); out.append(t)
+        if k in done or k in seen:
+            continue
+        dup = already_covered(t["topic"], titles)
+        if dup:
+            log(f"konu atlandi, kanalda zaten var: {t['topic']}  <->  {dup}")
+            continue
+        seen.add(k); out.append(t)
     return out
 
 
@@ -111,7 +158,7 @@ def make(job):
     deep = analytics.videos()
     if deep:
         log(f"arastirma: kanal analizi {len(deep)} video (izlenme yuzdesi, sure, abone)")
-    cands = candidates()
+    cands = candidates([o["title"] for o in own])
     if not cands:
         raise RuntimeError("islenecek konu kalmadi (topics.json / suggested_topics.json)")
     clist = "\n".join(f"{i}: {c['topic']} (facts={'yes' if c.get('facts') else 'no'})" for i, c in enumerate(cands[:30]))
@@ -125,15 +172,21 @@ def make(job):
     sugg = jload(os.path.join(DATA, "suggested_topics.json"), [])
     known = {c["topic"].lower() for c in cands} | {h["topic"].lower() for h in jload(os.path.join(DATA, "history.json"), [])}
     for t in st.get("new_topics", [])[:5]:
-        if isinstance(t, dict) and t.get("topic") and t["topic"].lower() not in known:
+        if isinstance(t, dict) and t.get("topic") and t["topic"].lower() not in known \
+                and not already_covered(t["topic"], [o["title"] for o in own] + [c["topic"] for c in cands]):
             sugg.append({"topic": t["topic"], "hint": t.get("hint", ""), "why": t.get("why", "")}); known.add(t["topic"].lower())
     jsave(os.path.join(DATA, "suggested_topics.json"), sugg[-40:])
     # konu: secilen once; kaynak (elle facts ya da Wikipedia) yoksa sonrakine gec -> sifir hata
     order = [int(st.get("pick", 0))] if str(st.get("pick", "0")).isdigit() and int(st.get("pick", 0)) < len(cands) else []
     order += [i for i in range(len(cands)) if i not in order]
     topic, wtitle, wtext = None, "", ""
-    for i in order[:6]:
+    titles_all = [o["title"] for o in own] + [h.get("title", "") for h in jload(os.path.join(DATA, "history.json"), [])]
+    for i in order[:8]:
         c = dict(cands[i])
+        dup = same_event(c["topic"], titles_all)
+        if dup:
+            log(f"konu atlandi (yapay zeka kontrolu: kanalda zaten var): {c['topic']}  <->  {dup}")
+            continue
         wtitle, wtext = wiki(c["topic"], lang)
         if c.get("facts") or len(wtext) >= 3000:
             if not c.get("facts"):  # ajanin kendi onerdigi konu: ad ve not kaynaktan gelsin, model hafizasindan degil
@@ -148,15 +201,23 @@ def make(job):
         facts += [str(f) for f in ex.get("facts", [])][:40]
     topic["facts"] = facts
     log(f"konu: {topic['topic']} · {len(facts)} dogrulanmis bilgi" + (f" (Wikipedia: {wtitle})" if wtitle else ""))
+    import variety
+    rc = variety.recipe(job)
+    recent = [o["title"] for o in own[:8]] + [h.get("title", "") for h in jload(os.path.join(DATA, "history.json"), [])[-8:]]
+    pattern_note = (f"\n\nTITLE PATTERN for this video: {variety.TITLE_PATTERNS[rc['title_pattern']]}. At least 3 of the 5 candidates must use it."
+                    "\nRECENT TITLES OF THIS CHANNEL (never start the same way, never reuse their structure or signature words):\n"
+                    + "\n".join(f"- {t}" for t in recent if t))
     tcomp = yt.search(topic["topic"])[:12]
     others = [v["title"] for v in tcomp + comp]
     pk = {}
     for attempt in range(3):
         pk = gemini(PACKAGE.format(name=name, niche=niche, audience=aud, topic=topic["topic"]),
                     "VERIFIED FACTS:\n" + "\n".join(f"- {f}" for f in facts[:45]) + "\n\nLEARNINGS:\n" + ("\n".join(f"- {x}" for x in st.get("learnings", learn)) or "- none")
-                    + f"\n\nMOST VIEWED ABOUT THIS TOPIC:\n{fmt(tcomp, 12)}\n\nMOST VIEWED IN THE NICHE:\n{fmt(comp, 12)}", temperature=0.8)
+                    + f"\n\nMOST VIEWED ABOUT THIS TOPIC:\n{fmt(tcomp, 12)}\n\nMOST VIEWED IN THE NICHE:\n{fmt(comp, 12)}" + pattern_note, temperature=0.8)
         cs = [c for c in pk.get("candidates", []) if isinstance(c, dict) and c.get("title") and not too_similar(c["title"], others)
-              and not unsupported_numbers(c["title"] + " " + str(c.get("thumb_hook", "")), facts)]
+              and not unsupported_numbers(c["title"] + " " + str(c.get("thumb_hook", "")), facts)
+              and not any(" ".join(c["title"].lower().split()[:2]) == " ".join(r.lower().split()[:2]) for r in recent if r)
+              and not too_similar(c["title"], recent, 0.6)]
         if cs:  # anlam kontrolu: dogru sayi yanlis anlamla kullanilmasin, uydurma iddia olmasin
             lst = "\n".join(f"{i}: {c['title']} | thumbnail: {c.get('thumb_hook', '')}" for i, c in enumerate(cs))
             v = gemini(VERIFY, "VERIFIED FACTS:\n" + "\n".join(f"- {f}" for f in facts[:45]) + f"\n\nCANDIDATES:\n{lst}", temperature=0.1)

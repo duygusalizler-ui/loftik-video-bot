@@ -59,6 +59,11 @@ def main(force=False):
         st = S.make(job)
         tm = V.make(job, st)
         I.make(job, st)
+        try:
+            import archival
+            archival.make(job, st)
+        except Exception as e:  # arsiv fotograflari zorunlu degil
+            log("arsiv fotograflari atlandi:", str(e)[:200])
         import qc as Q
         if (E("QC") or "yes") != "no":
             Q.scenes(job, st)

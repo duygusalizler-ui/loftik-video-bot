@@ -87,7 +87,7 @@ def cover(job, story):
     sc = gemini(COVER.format(title=story.get("title", ""), facts=facts), "Design it now.", temperature=0.7).get("scene") \
         or story["beats"][0]["scene"]
     vb = images.bible(job, story).get("bible", "")
-    images.cf(images.STYLE + (f"[Visual identity: {vb}] " if vb else "") + "vertical movie-poster composition, " + str(sc), out, 768, 1344)
+    images.cf(images.style_for(job) + (f"[Visual identity: {vb}] " if vb else "") + "vertical movie-poster composition, " + str(sc), out, 768, 1344)
     images.soften_faces(out)
     log("facebook dikey kapak hazir")
     return out
@@ -103,7 +103,7 @@ def make(job, story, timing, meta):
         CH.get("follow_line") or "Follow the page for a new true winter survival story every week.",
         (f"Watch all episodes on YouTube: {CH['youtube_url']}" if CH.get("youtube_url") else None), "",
         "Sources:", *[f"- {s}" for s in story.get("sources", [])], "",
-        disclosure, music, "", tags] if x is not None)
+        disclosure, music, (__import__("archival").description_lines(job) or None), "", tags] if x is not None)
     hook = (story.get("description") or story["title"]).strip().split("\n")[0]
     reel_desc = f"{hook}\n\nWatch the full {round(meta.get('minutes') or 20)}-minute story on our page.\n\n{disclosure}\n{music}\n\n{tags}".replace("\n\n\n", "\n\n")
     rp = None

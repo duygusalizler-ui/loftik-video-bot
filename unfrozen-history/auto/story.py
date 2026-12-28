@@ -3,6 +3,7 @@ Cikti: <is>/story.json  {title, title_alt, thumb_hook, description, tags, pinned
 beat: {text, scene, weather, chapter, card?}
 """
 import os, re, sys
+import variety
 from common import CH, DATA, ROOT, E, gemini, jload, jsave, log
 
 WPM = 140  # anlatim hizi (kelime/dk)
@@ -10,8 +11,8 @@ WPM = 140  # anlatim hizi (kelime/dk)
 STYLE_RULES = """CHANNEL: "Unfrozen History" - true stories of people who survived the coldest moments in history
 (winter wars, polar expeditions, blizzards, frozen sieges, shipwrecks in ice, gold rushes, famines).
 AUDIENCE: men 55+, USA/UK/Canada, watching on TV. They love real history told plainly and vividly.
-FORMAT: a documentary narrated to the viewer in the SECOND PERSON at key moments ("It is November 1846. You are...")
-mixed with clear third-person history. Calm, warm, confident narrator voice. Short spoken sentences. Past or present tense, consistent.
+FORMAT: a documentary narrated to the viewer: clear third-person history, with the viewer pulled close at key moments.
+Every video uses its own structure and opening (given below); never reuse a stock opening formula. Calm, warm, confident narrator voice. Short spoken sentences. Past or present tense, consistent.
 ACCURACY (red lines): only well documented facts (dates, places, numbers, distances, prices, temperatures).
 Strict chronology: every real event in its true order and season. Never invent a named person, officer or quote. Never add vehicles, animals, objects or travel that could not be there at that place and season;
 if unsure, stay general ("a rescuer", "one survivor later wrote"). Same number said twice must match.
@@ -28,8 +29,9 @@ fire, maps on a table), groups, single figures, interiors. Two beats in a row mu
 "weather": one of blizzard, snow, calm, night, indoor, thaw (true season of that moment)."""
 
 OUTLINE = STYLE_RULES + """
-TASK: plan a {minutes}-minute documentary (about {words} words) on the topic. 8 to 12 chapters in true chronological order.
-Opening chapter starts with a 2-3 sentence second-person hook that drops the viewer into the most dramatic moment.
+TASK: plan a {minutes}-minute documentary (about {words} words) on the topic. About {chapters} chapters. The real events keep their true order and dates.
+STRUCTURE for this video: {structure}
+OPENING for this video: {opening}
 Return JSON: {{"title": "50-70 chars, curiosity, plain words a 60-year-old would click",
 "title_alt": "a different title for A/B", "thumb_hook": "2-4 WORDS for the thumbnail",
 "description": "3 short paragraphs (hook, what you will see, question for comments)", "tags": ["15-20 tags"],
@@ -71,9 +73,14 @@ def facts_block(t):
 def pick_topic():
     hist = jload(os.path.join(DATA, "history.json"), [])
     done = {h["topic"].lower() for h in hist}
-    topics = jload(os.path.join(DATA, "topics.json")) or jload(os.path.join(ROOT, "topics.json"), [])
+    topics = jload(os.path.join(DATA, "topics.json")) or jload(os.path.join(ROOT, CH.get("topics", "topics.json")), [])
     # sifir hata: dogrulanmis bilgi listesi (facts) olan konular once; listesiz konu sadece ALLOW_NO_FACTS=yes ise
-    left = [t for t in topics if t["topic"].lower() not in done]
+    titles = [h.get("title", "") + " " + h.get("topic", "") for h in hist]
+    try:
+        from research import already_covered
+    except Exception:
+        already_covered = lambda t, ts: False
+    left = [t for t in topics if t["topic"].lower() not in done and not already_covered(t["topic"], titles)]
     for t in left:
         if t.get("facts"):
             return t
@@ -144,27 +151,38 @@ def make(job):
     minutes = int(E("TARGET_MIN") or 20)
     log("konu:", t["topic"], f"({minutes} dk)")
     fb = facts_block(t)
+    rc = variety.recipe(job)
+    banned = variety.banned_phrases()
+    ban_txt = ("\nNever use these phrases (already used in earlier videos): " + "; ".join(banned)) if banned else ""
     extra_plan = ""
     if res:
         extra_plan = (f"\nThe title is already chosen: \"{res['title']}\" (thumbnail text: \"{res['thumb_hook']}\"). The video must deliver"
                       f" exactly what this title promises, early and clearly.\nStorytelling angle: {res.get('angle', '')}\n"
                       "CHANNEL LEARNINGS (follow them):\n" + "\n".join(f"- {x}" for x in res.get("learnings", [])))
-    plan = gemini(OUTLINE.format(minutes=minutes, words=minutes * WPM), f"Topic: {t['topic']}\n{t.get('hint', '')}\n{fb}{extra_plan}")
+    plan = gemini(OUTLINE.format(minutes=minutes, words=minutes * WPM, chapters=rc["chapters"],
+                                 structure=variety.STRUCTURES[rc["structure"]], opening=variety.OPENINGS[rc["opening"]]), f"Topic: {t['topic']}\n{t.get('hint', '')}\n{fb}{extra_plan}")
     if res:
         plan.update(title=res["title"], title_alt=res["title_alt"], thumb_hook=res["thumb_hook"] or plan.get("thumb_hook"))
     chs = plan["chapters"]
     tw = sum(max(150, int(c.get("words", 300))) for c in chs)
     scale = minutes * WPM / tw
     beats, prev = [], "(start of the video)"
+    cta_at = min(len(chs), max(2, round(len(chs) * rc["cta_at"])))
+    ask_at = max(2, round(len(chs) * 0.4))
+    if ask_at == cta_at:
+        ask_at = max(2, cta_at - 1) if cta_at > 2 else min(len(chs), cta_at + 1)
     for n, c in enumerate(chs, 1):
-        extra = []
+        extra = [f"Story structure: {variety.STRUCTURES[rc['structure']]}"]
         if n == 1:
-            extra.append("Start with the second-person hook. Within the first 30 seconds promise what the viewer will see.")
-        if n == max(2, round(len(chs) * 0.4)):
+            extra.append(f"Opening: {variety.OPENINGS[rc['opening']]} Within the first 30 seconds promise what the viewer will see.")
+        if n == ask_at:
             extra.append("Include one beat that asks the viewer a simple question to answer in the comments.")
+        if n == cta_at:
+            extra.append("Include one natural beat that invites the viewer to subscribe (use the word subscribe) for more stories like this, in your own fresh words "
+                         "(never use the word kill, never beg).")
         if n == len(chs):
-            extra.append("Near the end include one beat: if you have stayed this far, leave a like and subscribe for more true stories "
-                         "(never use the word kill). End with a quiet reflective line that echoes the opening.")
+            extra.append("End with a quiet reflective closing line, in fresh words.")
+        extra.append(ban_txt)
         cw = int(max(150, int(c.get("words", 300))) * scale)
         out = gemini(CHAPTER.format(n=n, total=len(chs), title=plan["title"], ctitle=c["title"], csub=c.get("sub", ""),
                                     summary=c.get("summary", ""), facts=fb, scene_rules=SCENE_RULES, prev=prev, words=cw, extra=" ".join(extra)), "Write it now.")
@@ -184,12 +202,13 @@ def make(job):
     total = sum(words(b["text"]) for b in beats)
     if total < minutes * WPM * 0.7:
         raise RuntimeError(f"metin cok kisa ({total} kelime)")
-    if " kill" in " " + " ".join(b["text"].lower() for b in beats[-6:]):
+    if any(" kill" in " " + b["text"].lower() for b in beats if "subscribe" in b["text"].lower()):
         raise RuntimeError("CTA'da yasak kelime")
     story = {k: plan.get(k) for k in ("title", "title_alt", "thumb_hook", "description", "tags", "pinned_comment")}
     story["sources"] = verified_sources(t, res)
     story["description"] = check_description(story.get("description", ""), fb)
     story.update(topic=t["topic"], beats=beats, fact_check=fc, words=total, chapters=[{"title": c["title"], "sub": c.get("sub", "")} for c in chs])
+    variety.remember_phrases(story)
     jsave(path, story)
     log(f"senaryo hazir: {story['title']} · {len(beats)} beat · {total} kelime (~{total / WPM:.1f} dk)")
     return story

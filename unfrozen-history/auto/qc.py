@@ -125,8 +125,9 @@ def period(job, story):
 def regen(story, i, img, probs, job=None):
     import images
     b = story["beats"][i]
+    k = images.frame_k(img)[1] or 1
     avoid = (", avoid: " + ", ".join(probs)) if probs else ""
-    images.cf(((images.prompt_for(job, story, b) if job else images.STYLE + b["scene"]) + avoid
+    images.cf(((images.prompt_k(job, story, i, k) if job else images.STYLE + b["scene"]) + avoid
                + ", people seen from behind or as distant silhouettes, clean simple composition, different camera distance")[:2000], img)
     images.soften_faces(img)
 
@@ -137,15 +138,17 @@ def scenes(job, story):
     sc = q.setdefault("scenes2", {})
     beats, d = story["beats"], os.path.join(job, "img")
     fixed = 0
-    for i, b in enumerate(beats):
-        key = f"b{i:03d}"
+    import variety
+    todo = [(i, f) for i in range(len(beats)) for f in variety.beat_frames(d, i) if not f.endswith("_a.jpg")]  # arsiv fotolari gercek: AI kontrolu yok
+    for i, img in todo:
+        b = beats[i]
+        key = os.path.basename(img)[:-4]
         if sc.get(key, {}).get("done"):
             continue
-        img = os.path.join(d, key + ".jpg")
         rec = {"tries": 0, "history": []}
         while True:
             probs = []
-            prev = os.path.join(d, f"b{i - 1:03d}.jpg")
+            prev = os.path.join(d, f"b{i - 1:03d}.jpg") if key == f"b{i:03d}" else os.path.join(d, f"b{i:03d}.jpg")
             if i > 0 and os.path.exists(prev) and same(prev, img):
                 probs.append("duplicate: almost identical to the previous scene")
             per = period(job, story)
@@ -163,7 +166,7 @@ def scenes(job, story):
         sc[key] = rec
         jsave(path, q)
     bad = [k for k, v in sc.items() if v.get("final_problems")]
-    log(f"kalite kontrol: {len(beats)} sahne, {fixed} yeniden uretim, {len(bad)} sahnede sorun kaldi (son kapi tekrar bakacak)")
+    log(f"kalite kontrol: {len(beats)} sahne ({len(todo)} gorsel), {fixed} yeniden uretim, {len(bad)} sahnede sorun kaldi (son kapi tekrar bakacak)")
     return q
 
 
@@ -216,25 +219,37 @@ def gate(job, story, timing, video, rnd, only=None):
     d = os.path.join(job, "img")
     fdir = os.path.join(job, "qc_frames"); os.makedirs(fdir, exist_ok=True)
     todo = range(len(beats)) if only is None else sorted(only)
+    import variety
+    durs = variety.beat_durations(timing, len(beats))
     for i in todo:
-        b, (t0, t1) = beats[i], ranges[i]
+        b, (t0, _) = beats[i], ranges[i]
+        t1 = t0 + durs[i]
         if str(i) in g["checked"]:
             continue
-        probs = []
+        probs, warn, bad_frames = [], [], []
         prev = os.path.join(d, f"b{i - 1:03d}.jpg")
         if i > 0 and os.path.exists(prev) and same(prev, os.path.join(d, f"b{i:03d}.jpg")):
-            probs.append("duplicate: same picture as the previous scene")
+            probs.append("duplicate: same picture as the previous scene"); bad_frames.append(f"b{i:03d}")
         if "subscribe" not in b["text"].lower():  # CTA yazisi bilerek ekranda
-            frac = 0.9 if b.get("card") else 0.55
-            t = max(t0 + (t1 - t0) * frac, 5.0 if i == 0 else 0)
+            fr = variety.beat_frames(d, i)
+            m = len(fr)
             per = period(job, story)
-            fimg = frame(video, min(t, t1 - 0.1), os.path.join(fdir, f"f{i:03d}.jpg"))
-            res = vision(fimg, ASK_FRAME.format(scene=b["scene"][:600], period=per))
-            probs += hard(res, fimg, per)
-            warn = soft(res)
-        else:
-            warn = []
-        g["checked"][str(i)] = {"problems": probs, "warnings": warn}
+            for j, src in enumerate(fr):  # her gorselin ekranda oldugu araliktan bir kare
+                if src.endswith("_a.jpg"):
+                    continue
+                s0, s1 = t0 + (t1 - t0) * j / m, t0 + (t1 - t0) * (j + 1) / m
+                if b.get("card") and j == 0:  # bolum karti ilk cekimde ~4 sn: yazi kaybolduktan sonraki kare
+                    t = s0 + min(s1 - s0 - 0.1, 4.1)
+                else:
+                    t = s0 + (s1 - s0) * 0.55
+                t = max(t, 5.0 if i == 0 else 0)
+                fimg = frame(video, min(t, s1 - 0.1), os.path.join(fdir, f"f{i:03d}_{j}.jpg"))
+                res = vision(fimg, ASK_FRAME.format(scene=b["scene"][:600], period=per))
+                p = hard(res, fimg, per)
+                if p:
+                    probs += p; bad_frames.append(os.path.basename(src)[:-4])
+                warn += soft(res)
+        g["checked"][str(i)] = {"problems": probs, "warnings": warn, "frames": sorted(set(bad_frames))}
         if probs:
             g["bad"].append(i)
             log(f"son kontrol: sahne {i} hatali: {'; '.join(probs)[:160]}")
@@ -249,16 +264,20 @@ def fix(job, story, bad, rnd, clean):
     q = jload(os.path.join(job, "qc.json"), {})
     checked = q.get("gate2", {}).get("rounds", {}).get(str(rnd), {}).get("checked", {})
     n = len(story["beats"])
+    import variety
     for i in bad:
-        img = os.path.join(d, f"b{i:03d}.jpg")
-        if rnd < 2:
-            regen(story, i, img, checked.get(str(i), {}).get("problems", []), job)
-        else:
-            src = next((k for dist in range(1, n) for k in (i - dist, i + dist) if 0 <= k < n and k in clean), None)
-            if src is not None:
-                shutil.copy(os.path.join(d, f"b{src:03d}.jpg"), img)
-        if os.path.exists(img[:-4] + "_d.png"):
-            os.remove(img[:-4] + "_d.png")
+        rec = checked.get(str(i), {})
+        ai = [f for f in variety.beat_frames(d, i) if not f.endswith("_a.jpg")]
+        names = rec.get("frames") or [os.path.basename(f)[:-4] for f in ai]
+        for img in [f for f in ai if os.path.basename(f)[:-4] in names]:
+            if rnd < 2:
+                regen(story, i, img, rec.get("problems", []), job)
+            else:
+                src = next((k for dist in range(1, n) for k in (i - dist, i + dist) if 0 <= k < n and k in clean), None)
+                if src is not None:
+                    shutil.copy(os.path.join(d, f"b{src:03d}.jpg"), img)
+            if os.path.exists(img[:-4] + "_d.png"):
+                os.remove(img[:-4] + "_d.png")
     for f in ("video.mp4", "final.mp4", "facebook_reel.mp4"):
         p = os.path.join(job, f)
         if os.path.exists(p):

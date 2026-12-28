@@ -70,7 +70,7 @@ def thumbnail(job, story, idx=1, hook=None, scene=None):
     if not os.path.exists(p):
         try:
             vb = images.bible(job, story).get("bible", "")
-            images.cf(images.STYLE + (f"[Visual identity: {vb}] " if vb else "") + "dramatic close cinematic shot for a documentary thumbnail, " + scene
+            images.cf(images.style_for(job) + (f"[Visual identity: {vb}] " if vb else "") + "dramatic close cinematic shot for a documentary thumbnail, " + scene
                       + ", strong contrast, subject on the right third, empty dark space on the left", p, 1344, 768)
             images.soften_faces(p)
         except Exception as e:
@@ -163,6 +163,9 @@ def make(job, story, timing):
     if story.get("_music"):
         desc += ["", f"Music: \"{story['_music']}\" by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0",
                  "https://creativecommons.org/licenses/by/4.0/"]
+    import archival
+    if archival.description_lines(job):
+        desc += ["", archival.description_lines(job)]
     meta = {"title": story["title"][:100], "title_alt": story.get("title_alt", ""), "description": "\n".join(desc)[:4900],
             "tags": story.get("tags", [])[:30], "pinned_comment": story.get("pinned_comment", ""), "thumbnail": thumb,
             "srt": os.path.join(job, "subtitles_en.srt"), "video": final, "minutes": round(dur(final) / 60, 1)}
