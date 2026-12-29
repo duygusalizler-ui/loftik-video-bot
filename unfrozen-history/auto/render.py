@@ -162,8 +162,14 @@ def text_layer(lines):
     for txt, font, size, pos, anchor, a, track in lines:
         if a <= 0.01:
             continue
-        fnt = ImageFont.truetype(font, size)
         spaced = (" " * track).join(txt) if track else txt
+        # yazi ekrana sigmazsa kuculur (kenarlardan 90 px pay); kenara dayali yazilarda kalan genislige gore
+        room = W - 180 if anchor[0] == "m" else (W - pos[0] - 90 if anchor[0] == "l" else pos[0] - 90)
+        while True:
+            fnt = ImageFont.truetype(font, size)
+            if size <= 18 or dr.textlength(spaced, font=fnt) <= room:
+                break
+            size = int(size * 0.92)
         sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         ImageDraw.Draw(sh).text((pos[0] + 3, pos[1] + 3), spaced, font=fnt, fill=(0, 0, 0, int(170 * a)), anchor=anchor)
         im = Image.alpha_composite(im, sh.filter(ImageFilter.GaussianBlur(4)))

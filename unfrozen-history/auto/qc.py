@@ -91,8 +91,8 @@ QUESTIONS = {
     "glitch": "Is there an obvious rendering glitch: warped or smeared areas, doubled objects, torn image parts, or empty black/blank patches?",
 }
 if CH.get("figures"):
-    QUESTIONS["face"] = ("Does any person in this picture, even a small or distant one, have a real human face with visible eyes, nose or mouth? "
-                         "Blank smooth faceless mannequin heads do NOT count.")
+    QUESTIONS["face"] = ("Does any person in this picture, even a small or distant one, have a real human face with visible eyes, nose or mouth, "
+                         "or is any person shown without clothes (bare body)? Blank smooth faceless mannequin heads on clothed figures do NOT count.")
 
 
 def confirm(img, typ, period):
@@ -110,6 +110,9 @@ def hard(res, img=None, period=""):
     if "defects" not in res:
         return [] if res.get("ok", True) else [str(p) for p in res.get("problems", []) if "match" not in str(p).lower()]
     out, seen = [], set()
+    if img and CH.get("figures"):  # imza tarzi: gercek yuz ya da kiyafetsiz figur ayrica sorulur (ilk model kacirabiliyor)
+        if confirm(img, "face", period):
+            seen.add("face"); out.append("face: a person with a real human face or without clothes")
     for d in res.get("defects", []):
         if not isinstance(d, dict) or d.get("type") not in HARD or d["type"] in seen:
             continue

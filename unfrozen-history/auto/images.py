@@ -17,7 +17,10 @@ if CH.get("image_style"):
     STYLE = CH["image_style"].rstrip() + " Scene: "
 if CH.get("figures"):  # kanal imzasi: yuzsuz manken figurler (yuzler hic gorunmez ama insanlar onden de gorunebilir)
     STYLE = re.sub(r"people seen from behind or in silhouette with faces hidden, ", "", STYLE)
-    STYLE = STYLE.replace(" Scene: ", " " + CH["figures"].rstrip(". ") + ". Scene: ") if " Scene: " in STYLE else STYLE + CH["figures"]
+    _fig = (CH["figures"].rstrip(". ") + "; every person is fully clothed in heavy period clothing; no realistic human faces, no statues with faces"
+            "; no route lines, no arrows, no glowing lines drawn on the ground; no signs, newspapers, posters or labels with writing"
+            + ("; snowy winter setting" if CH.get("snow", True) else ""))
+    STYLE = STYLE.replace(" Scene: ", " " + _fig + ". Scene: ") if " Scene: " in STYLE else STYLE + _fig
 
 
 MEDIUM = CH.get("image_medium") or "dark cinematic matte painting, painterly brushwork, moody chiaroscuro"
