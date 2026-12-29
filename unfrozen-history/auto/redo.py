@@ -16,13 +16,15 @@ def main():
     if not story or not timing:
         sys.exit("eski iste story.json / timing.json yok")
     now = dt.datetime.now(ZoneInfo(CH.get("tz") or "Europe/Istanbul"))
-    new = os.path.join(DATA, "jobs", now.strftime("%Y%m%d-%H%M"))
+    final = os.path.join(DATA, "jobs", now.strftime("%Y%m%d-%H%M"))
+    new = os.path.join(DATA, "redo_tmp")  # fabrika yarim isi gormesin: hazir olunca jobs/ altina tasinir
+    shutil.rmtree(new, ignore_errors=True)
     os.makedirs(os.path.join(new, "img"), exist_ok=True)
     for f in KEEP:
         if os.path.exists(os.path.join(old, f)):
             shutil.copy(os.path.join(old, f), new)
     for f in glob.glob(os.path.join(old, "img", "*")):
-        if not f.endswith("_d.png"):
+        if os.path.isfile(f) and not f.endswith("_d.png"):
             shutil.copy(f, os.path.join(new, "img"))
     # verilen anlarda ekrandaki gorseller (eski zamanlamaya gore)
     d_old = os.path.join(old, "img")
@@ -49,6 +51,7 @@ def main():
     jsave(os.path.join(new, "qc.json"), q)
     json.dump({"channel": CH.get("id"), "publish_at": None, "created": now.isoformat(), "buffer": True, "redo_of": os.path.basename(old)},
               open(os.path.join(new, "plan.json"), "w"))
+    os.replace(new, final); new = final
     print("yeni is:", new)
     print("yeniden cizilecek gorseller:", ", ".join(sorted(bad)) or "(yok)")
     print("fabrika 30 dakika icinde uretime baslar (ses yeniden okunur, kurgu ve kalite kontrol bastan); bitince YEDEK HAZIR olur")
