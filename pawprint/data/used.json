@@ -232,10 +232,11 @@
     17029738,
     35481318,
     41947204,
-    39323991
+    39323991,
+    41691000,
+    6318311
   ],
   "themes": [
-    "everyday_moments",
     "senior_dog",
     "paws",
     "puppy_to_senior",
@@ -254,7 +255,8 @@
     "walks",
     "owner_love",
     "everyday_moments",
-    "senior_dog"
+    "senior_dog",
+    "paws"
   ],
   "runs": [
     {
@@ -1196,6 +1198,14 @@
       "stock": [
         "https://www.pexels.com/video/golden-retriever-playing-on-outdoor-tennis-court-41947204/",
         "https://www.pexels.com/video/adorable-shih-tzu-relaxing-on-a-couch-39323991/"
+      ]
+    },
+    {
+      "at": "20261229_155227",
+      "theme": "paws",
+      "stock": [
+        "https://www.pexels.com/video/golden-retrievers-celebrate-birthday-indoors-41691000/",
+        "https://www.pexels.com/video/a-woman-carrying-a-dog-6318311/"
       ]
     }
   ]
