@@ -15,7 +15,7 @@ MAX_FAILS = int(E("MAX_FAILS") or 8)
 def week_count():
     hist = jload(os.path.join(DATA, "history.json"), [])
     since = time.time() - 7 * 86400
-    return sum(1 for h in hist if h.get("done_ts", 0) > since)
+    return sum(1 for h in hist if h.get("done_ts", 0) > since and not os.path.exists(os.path.join(JOBS, h.get("job", "-"), "hidden.json")))
 
 
 def open_job():

@@ -66,7 +66,9 @@ def week_count(c):
         hist = json.load(open(os.path.join(c["_data"], "history.json"), encoding="utf-8"))
     except Exception:
         hist = []
-    return sum(1 for h in hist if h.get("done_ts", 0) > time.time() - 7 * 86400)
+    # yayindan cekilen (hide.py) videolar haftalik hakki yemez
+    return sum(1 for h in hist if h.get("done_ts", 0) > time.time() - 7 * 86400
+               and not os.path.exists(os.path.join(c["_data"], "jobs", h.get("job", "-"), "hidden.json")))
 
 
 def run(c, args=()):
