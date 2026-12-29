@@ -106,7 +106,12 @@ def main(force=False):
         if plan.get("buffer") and not plan.get("released"):  # yedek video: hazir, kanalin bir sonraki gununde yayina verilecek
             open(os.path.join(job, "READY"), "w").write(time.strftime("%Y-%m-%d %H:%M"))
             log("yedek video hazir, kanalin bir sonraki gununde yayina verilecek:", st["title"])
-            telegram(f"{NAME}: yedek video hazir: {st['title']}")
+            try:
+                import review
+                if not review.send(job):  # kare tablolari Telegram'a (yoksa sadece kisa mesaj)
+                    telegram(f"{NAME}: yedek video hazir: {st['title']}")
+            except Exception as e:
+                log("inceleme tablolari gonderilemedi:", str(e)[:200]); telegram(f"{NAME}: yedek video hazir: {st['title']}")
             return 0
         when = publish_ts(job)
         up = U.make(job, meta, when)
