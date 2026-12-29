@@ -4,12 +4,19 @@
  "enabled": true,
  "data_dir": "~/factory-data/pawprint",
  "tz": "America/New_York",
- "slots": ["12:30", "16:30", "20:30"],
+ "slots": [
+  "12:30",
+  "16:30",
+  "20:30"
+ ],
  "max_per_day": 3,
- "queue_target": 6,
- "daily_budget_usd": 2.5,
+ "queue_target": 3,
+ "daily_budget_usd": 5,
  "approval": true,
- "platforms": ["instagram", "facebook"],
+ "platforms": [
+  "instagram",
+  "facebook"
+ ],
  "cta_word": "PAW",
  "audience": "US dog and cat owners aged 35-65: empty nesters, retirees, busy working pet moms, people buying gifts for pet lovers. They have money to spend and treat their pets like family.",
  "characters": [
@@ -28,14 +35,20 @@
    "url": "https://pawprintglobe.com",
    "what": "a small paw-shaped puppy-head projector toy on a round white base; plugged in by USB it projects glowing rings and little moving light squirrels on the floor for dogs and cats to chase",
    "problem": "bored, restless pets indoors (cold or rainy days, owner busy or tired), destroyed pillows, pet staring at the owner wanting play",
-   "show_rule": "In AI scenes NEVER show the projector or the projected light. The product is shown only from its real photos.",
+   "show_rule": "In AI scenes NEVER show the projector or the projected light. The light is shown only from the real supplier video.",
    "photos": [
     "https://oss-cf.cjdropshipping.com/product/2026/12/03/10/b391a8d0-2bc4-48cb-90ce-1a2f469961b2_water.jpeg",
     "https://oss-cf.cjdropshipping.com/product/2026/12/03/10/67a1d12c-c431-460f-98e8-06992c78a6ba_water.jpeg",
     "https://oss-cf.cjdropshipping.com/product/2026/12/03/10/a4b2df7b-6fd7-401e-a5da-9230f4eb01e0_water.jpeg",
     "https://oss-cf.cjdropshipping.com/product/2026/12/03/10/92db7704-0288-4231-8cd2-4615269cd5b4_water.jpeg"
+   ],
+   "real_videos": [
+    "https://video-cf.cjdropshipping.com/70a30100034971f281a4e7f6d74b0102/aa81c0cf0377495e9bbdf612f5aefe8b-f608dec24d91792f82e1212bb5cb905b-ld.mp4"
    ]
   }
  ],
- "motion": {"model": "klingai/kling-v2-5-turbo", "mode": "std"}
+ "motion": {
+  "model": "klingai/kling-v2-5-turbo",
+  "mode": "std"
+ }
 }

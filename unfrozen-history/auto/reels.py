@@ -1,12 +1,14 @@
 """PawPrint Reel fabrikasi: magaza urunleri icin 12-15 sn dikey Reels uretir, Telegram'a onaya gonderir, onaylananlari
 Instagram + Facebook'a gunde en fazla 3 kez (slot saatlerinde) paylasir. YouTube kanallarinin akisina dokunmaz.
 
-Video yapisi (Ahmet Celikbilek dersi + 3 saniye sistemi):
-  1) 0-3 sn  kanca/problem : AI ile gercekci gundelik an (urun YOK), tek basit hareket (Wiro Kling, 5 sn klip)
-  2) 3-6 sn  tepki/tuhaflik: ayni karakter ve hayvan, tek basit hareket, kucuk tuhaf detay (Wiro Kling)
-  3) 6-12 sn urun          : urunun GERCEK fotograflari (CJ), yavas yakinlasma -> urun hep gercegiyle ayni gorunur
-  Ustte kanca yazisi (ilk 3 sn), sonda "Comment PAW for the link". Kliplerde ses yok; altta tek parca hafif muzik.
-  AI sahnelerde urun ve isik efekti hic gosterilmez (gercegine benzemeyebilir, iade riski).
+Video yapisi (Ahmet Celikbilek tarzi hizli kurgu, sabit gorsel YOK):
+  - 5 AI klip (Wiro Kling, 5 sn): kanca/problem, sahip, tuhaflik, hayvan bir seyi fark eder, sevinc. Ayni kisi, ayni hayvan, ayni oda
+    (ilk sahip karesi digerlerine referans).
+  - Kontrol ajani her klibi 0.25 sn arayla kare kare izler (Cloudflare gorme modeli + ani sicrama olcumu). Bozuk kareler atilir,
+    temiz yerlerden 0.6-1.0 sn kesitler alinir. Temiz yeri yetmeyen klip 1 kez yeniden uretilir.
+  - Araya urunun GERCEK videosundan (CJ) hareket eden isik kesitleri girer; son kesitte "Comment PAW for the link".
+  - Biten video da bastan sona kare kare kontrol edilir; hatali kesit cikarilip kurgu yenilenir (en fazla 3 tur).
+  Kanca yazisi dil kontrolunden gecer. AI sahnelerde urun/isik hic cizilmez. Tek parca hafif muzik.
 
 Ayarlar: reels/<isim>.json (varsayilan pawprint). Anahtarlar .env: PAWPRINT_FB_PAGE_ID, PAWPRINT_FB_PAGE_TOKEN, PAWPRINT_IG_USER_ID
 (onek yoksa ortak FB_PAGE_ID/FB_PAGE_TOKEN kullanilir). Wiro ve Cloudflare anahtarlari ortak.
@@ -45,31 +47,47 @@ W, H, FPS = 1080, 1920, 30
 MCFG = {"model": "klingai/kling-v2-5-turbo", "mode": "std", **(CFG.get("motion") or {})}
 CTA = f"Comment {CFG.get('cta_word', 'PAW')} for the link"
 
-PLAN = """You are a short-form social media expert making an organic Instagram/TikTok Reel (12-15 seconds, vertical) for the pet store
-"{name}". Audience: {audience}
-Product (shown later ONLY from its real photos, never in your scenes): {what}. Price {price}, {shipping}.
+PLAN = """You are a short-form social media expert making an organic Instagram/TikTok Reel (about 12 seconds, vertical, fast cuts like a
+viral pet video) for the pet store "{name}". Audience: {audience}
+Product (never drawn by AI; real footage of its moving light is cut in later): {what}. Price {price}, {shipping}.
 Problem it solves: {problem}
 Character for this video: {character}
 Angle to use: {angle}
 
-You write ONLY the first two AI shots; the video then cuts to real product photos with the call to action.
-Shot 1 (0-3 s, hook/problem): a realistic everyday moment that shows the problem instantly, without words.
-Shot 2 (3-6 s, reaction): the same person and the same pet, a relatable funny or emotional reaction. Put ONE small odd detail in the
-scene that people will comment on (for example a sock on a lamp, a slipper in the fruit bowl). Never mention the product.
+Write 5 AI shots of ONE continuous little story: the SAME person, the SAME pet, the SAME room, the same day. The editor cuts the best
+0.6-1.2 seconds of each 5-second clip, so every shot must look good from its first second.
+Roles, in this order:
+ 1 "hook"    : close-up of the pet showing the problem instantly (bored at a rainy window, sad eyes, chewed pillow...), pet only
+ 2 "owner"   : the person with the pet, a relatable reaction to the problem
+ 3 "oddity"  : the problem goes further, with ONE small odd detail people will comment on (a sock on the lamp, a slipper in the fruit bowl)
+ 4 "notice"  : the pet suddenly perks up, ears up, head turning, eyes following something moving on the floor OUTSIDE the frame
+ 5 "joy"     : the person laughing warmly while looking down at the floor; the pet is not in this shot or only its back
 Rules for each shot:
-- "image": an English prompt for a photorealistic vertical smartphone photo: who, where, light, camera angle. Real-looking people and
-  animals, natural home light, one pet (never two animals touching), no text, no screens with writing, no product, no projector,
-  no glowing light on the floor, no logos.
-- "motion": ONE slow, simple, natural movement for a 5-second clip (e.g. "the dog slowly lifts its head and sighs", "she lowers her mug
-  and laughs softly"). Never running, jumping, chasing, spinning, playing fetch, animals touching, or fast camera moves.
-- "hook": on-screen text for the first 3 seconds, max 7 words, curiosity, no price, no emojis, natural American English.
+- "image": an English prompt for a photorealistic vertical smartphone photo: who, where, light, camera distance. Describe the person and the
+  pet with the SAME exact words in every shot (age, hair, clothes, breed, color). Natural home light, one pet, nothing touching the pet's
+  face, no text, no screens, no logos, NO projector, NO gadget, NO glowing light or light pattern anywhere in the picture.
+- "motion": ONE small natural movement for a 5-second clip that starts right away (e.g. "the dog slowly lifts its head and its ears perk up",
+  "she covers her mouth and laughs"). Never running, jumping, chasing, spinning, animals touching people's faces, or fast camera moves.
+- "hook": on-screen text for the first 2 seconds: 3-7 words, a complete, natural sentence a real American pet owner would write, curiosity,
+  no price, no emojis. Good examples: "My dog hates rainy days", "He was so bored. Until this", "Grandma found the cure for boredom".
   Do NOT reuse or closely copy these recent hooks: {recent}
 - "caption": 70-110 words, natural American English, speaks to the problem, explains how the product helps (only true facts from the
   product line above, no fake claims, no fake reviews), states the price {price} and {shipping} openly, says the link is in the bio,
   and ends with: "Comment {cta} and we'll send you the link". Then 3-5 hashtags.
 - Turkish translations for the owner: "hook_tr", "caption_tr".
 Return ONLY JSON: {{"angle": "...", "hook": "...", "hook_tr": "...", "oddity": "...",
-"shots": [{{"image": "...", "motion": "..."}}, {{"image": "...", "motion": "..."}}], "caption": "...", "caption_tr": "..."}}"""
+"shots": [{{"role": "hook", "image": "...", "motion": "..."}}, ... 5 shots], "caption": "...", "caption_tr": "..."}}"""
+
+HOOK_CHECK = """You are an American social media editor. Check this on-screen Reel hook: "{hook}"
+It must be a complete, grammatical, natural sentence (3-7 words) that a real American pet owner would write, with a clear meaning.
+If it is good return it unchanged. If it is awkward, broken or unclear, rewrite it with the same idea.
+Return ONLY JSON: {{"ok": true or false, "hook": "final hook", "hook_tr": "Turkish translation"}}"""
+
+FALLBACK_HOOKS = [("My dog hates rainy days", "Köpeğim yağmurlu günlerden nefret ediyor"),
+                  ("He was so bored. Until this", "Çok sıkılmıştı. Ta ki bu gelene kadar"),
+                  ("Rainy day? Not anymore", "Yağmurlu gün mü? Artık sorun değil"),
+                  ("Grandma found the cure for boredom", "Nine can sıkıntısının çaresini buldu"),
+                  ("Every bored pet needs this", "Sıkılan her evcil hayvanın buna ihtiyacı var")]
 
 ANGLES = [
     "rainy or snowy day, the pet is bored and restless indoors",
@@ -85,10 +103,31 @@ List only CLEAR defects:
 - "anatomy": an animal or person with extra, missing or merged legs, paws, heads, eyes or fingers, a melted or deformed face or body
 - "text": readable text, letters, logos or watermarks
 - "glitch": warped, smeared, doubled or broken areas
-- "product": a projector, gadget or glowing light pattern on the floor
+- "product": a projector, gadget or glowing light pattern
 If nothing is clearly wrong return an empty list. Return ONLY JSON: {{"defects": [{{"type": "anatomy", "detail": "..."}}]}}"""
-NEG = ("text, letters, logo, watermark, extra legs, extra paws, merged animals, deformed face, morphing, distortion, fast motion, "
-       "running, jumping, camera shake, glowing lights on floor, projector, cartoon")
+
+ASK_GRID = """This picture is a 2x2 grid of 4 consecutive frames from a short AI video, 0.25 seconds apart, numbered
+1 = top-left, 2 = top-right, 3 = bottom-left, 4 = bottom-right. The video should show: "{scene}".
+Check EVERY frame carefully, like a strict video editor, for CLEAR defects that a viewer would notice:
+- "anatomy": extra, missing, merged or melting legs, paws, tails, heads, eyes, ears, hands or fingers; a face that is deformed or morphing
+- "morph": a person or animal changing shape, size, breed, color or identity between frames; objects appearing or melting
+- "text": readable text, letters, logos or watermarks
+- "glitch": smeared, warped, doubled, blurry-smudged or broken areas
+- "product": a projector, gadget or glowing light pattern
+Ignore normal motion blur and small changes in pose. Return ONLY JSON:
+{{"bad": [frame numbers with defects], "defects": [{{"frame": 2, "type": "anatomy", "detail": "..."}}]}}"""
+
+NEG = ("text, letters, logo, watermark, extra legs, extra paws, extra tail, merged animals, deformed face, morphing, melting, distortion, "
+       "fast motion, running, jumping, camera shake, glowing lights, light pattern, projector, cartoon, slow start")
+ASK_FINAL = """This picture is a 2x2 grid of 4 frames from a finished fast-cut pet video, 0.25 seconds apart, numbered 1 = top-left,
+2 = top-right, 3 = bottom-left, 4 = bottom-right. Frames may come from DIFFERENT shots (hard cuts): that is intended, never report it.
+Glowing rings and little light animals on a gray floor are the real product footage and are intended.
+Check EVERY frame on its own, like a strict video editor, for CLEAR defects a viewer would notice:
+- "anatomy": extra, missing, merged or melting legs, paws, tails, heads, eyes, ears, hands or fingers; a deformed face
+- "text": readable text, letters, logos or watermarks
+- "glitch": smeared, warped, doubled or broken areas
+Ignore motion blur. Return ONLY JSON: {{"bad": [frame numbers with defects], "defects": [{{"frame": 2, "type": "anatomy", "detail": "..."}}]}}"""
+STEP = 0.25  # QC ajaninin kare araligi (sn)
 
 
 # ---------------------------------------------------------------- yardimcilar
@@ -150,6 +189,19 @@ def dur(p):
 
 
 # ---------------------------------------------------------------- plan
+def fix_hook(hook):
+    """Kanca dil/anlam kontrolunden gecer; olmazsa hazir listeden secilir."""
+    h = (hook or "").strip().strip('"')
+    try:
+        r = gemini("Return only JSON.", HOOK_CHECK.format(hook=h), 0.2)
+        nh = (r.get("hook") or "").strip().strip('"')
+        if nh and 2 <= len(nh.split()) <= 8:
+            return nh, r.get("hook_tr") or "", bool(r.get("ok", True))
+    except Exception as e:
+        log("kanca kontrolu calismadi:", str(e)[:150])
+    return None, None, False
+
+
 def make_plan(job, product):
     p = os.path.join(job, "plan.json")
     if os.path.exists(p):
@@ -162,18 +214,64 @@ def make_plan(job, product):
     chars = CFG.get("characters") or ["a pet owner and their dog"]
     character = chars[k % len(chars)]
     angle = ANGLES[(k // len(chars) + k) % len(ANGLES)]
-    pl = gemini("Return only JSON.", PLAN.format(name=CFG["name"], audience=CFG.get("audience", ""), what=product["what"],
-                price=product["price"], shipping=product.get("shipping", ""), problem=product.get("problem", ""),
-                character=character, angle=angle, recent="; ".join(h for h in recent if h) or "none", cta=CFG.get("cta_word", "PAW")), 0.9)
-    if len(pl.get("shots", [])) < 2 or not pl.get("hook"):
+    pl = None
+    for a in range(2):
+        pl = gemini("Return only JSON.", PLAN.format(name=CFG["name"], audience=CFG.get("audience", ""), what=product["what"],
+                    price=product["price"], shipping=product.get("shipping", ""), problem=product.get("problem", ""),
+                    character=character, angle=angle, recent="; ".join(h for h in recent if h) or "none",
+                    cta=CFG.get("cta_word", "PAW")), 0.9)
+        if len(pl.get("shots", [])) >= 4 and pl.get("hook") and pl.get("caption"):
+            break
+        log(f"plan eksik ({a + 1}/2): {json.dumps(pl)[:200]}")
+    if len(pl.get("shots", [])) < 4:
         raise RuntimeError("plan eksik geldi: " + json.dumps(pl)[:300])
+    nh, ntr, ok = fix_hook(pl["hook"])
+    if nh:
+        if nh != pl["hook"]:
+            log(f"kanca duzeltildi: {pl['hook']!r} -> {nh!r}")
+            pl["hook"], pl["hook_tr"] = nh, ntr or pl.get("hook_tr", "")
+    else:
+        fh = FALLBACK_HOOKS[k % len(FALLBACK_HOOKS)]
+        log(f"kanca kontrol edilemedi, hazir kanca: {fh[0]}")
+        pl["hook"], pl["hook_tr"] = fh
+    pl["shots"] = pl["shots"][:5]
     pl.update(product=product["id"], character=character, created=time.time())
     jsave(p, pl)
     log(f"reel plan: {pl['hook']} ({angle})")
     return pl
 
 
-# ---------------------------------------------------------------- gorsel + klip
+# ---------------------------------------------------------------- gorsel
+def cf_image(prompt, out, ref=None, seed=None):
+    """Cloudflare FLUX.2 klein. ref verilirse ayni kisi/hayvan/oda icin referans gorsel olarak gonderilir (desteklenmezse referanssiz)."""
+    acc, tok = E("CF_ACCOUNT_ID"), E("CF_API_TOKEN")
+    model = E("CF_IMAGE_MODEL") or "@cf/black-forest-labs/flux-2-klein-4b"
+    base = ["curl", "-s", "-m", "200", "-X", "POST", "-H", f"Authorization: Bearer {tok}",
+            f"https://api.cloudflare.com/client/v4/accounts/{acc}/ai/run/{model}",
+            "--form-string", f"prompt={prompt}", "-F", "width=768", "-F", "height=1344"]
+    if seed is not None:
+        base += ["-F", f"seed={int(seed)}"]
+    tries = [base + ["-F", f"input_image_0=@{ref};type=image/jpeg"], base] if ref else [base]
+    last = ""
+    for cmd in tries:
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        try:
+            d = json.loads(r.stdout)
+        except Exception:
+            last = r.stdout[:200]
+            continue
+        img = (d.get("result") or {}).get("image")
+        if d.get("success", True) and img:
+            import base64
+            open(out, "wb").write(base64.b64decode(img))
+            return bool(ref) and cmd is tries[0]
+        last = json.dumps(d.get("errors"))[:300]
+        if any(k in last.lower() for k in ("quota", "neuron", "4006")):
+            import images
+            raise images.QuotaDone(last)
+    raise RuntimeError("cloudflare gorsel hatasi: " + last)
+
+
 def check_img(path, scene):
     import qc
     res = qc.vision(path, ASK.format(scene=scene[:300]))
@@ -181,16 +279,20 @@ def check_img(path, scene):
             and d.get("type") in ("anatomy", "text", "glitch", "product")]
 
 
-def scene_image(job, i, prompt):
-    import images
+def scene_image(job, i, shot, anchor=None):
     out = os.path.join(job, f"s{i}.jpg")
     if os.path.exists(out):
         return out
-    full = prompt + " Photorealistic vertical smartphone photo, natural light, sharp focus, realistic animal anatomy, no text, no logos."
+    full = (shot["image"] + " Photorealistic vertical smartphone photo, natural light, sharp focus, realistic anatomy, "
+            "no text, no logos, no gadgets, no glowing lights.")
+    if anchor:
+        full = ("Same person, same pet and same room as the reference photo (identical face, hair, clothes, breed, fur color). New shot: "
+                + full)
+    seed = int(code(job).replace("-", "")[-6:]) + i
     last = []
     for a in range(3):
-        images.cf(full, out, w=768, h=1344)
-        last = check_img(out, prompt)
+        cf_image(full, out, ref=anchor, seed=seed + a * 97)
+        last = check_img(out, shot["image"])
         if not last:
             return out
         log(f"gorsel {i} sorunlu ({a + 1}/3): {'; '.join(last)[:150]}")
@@ -198,6 +300,7 @@ def scene_image(job, i, prompt):
     raise RuntimeError(f"gorsel {i} 3 denemede duzgun cikmadi: {last}")
 
 
+# ---------------------------------------------------------------- klip
 def wiro_clip(img, prompt, out):
     import requests, motion
     tf = out + ".task"
@@ -220,63 +323,152 @@ def wiro_clip(img, prompt, out):
     return cost
 
 
-def check_clip(clip, scene):
-    fdir = clip[:-4] + "_qc"
+# ---------------------------------------------------------------- kare kare kontrol ajani
+def frames(video, fdir, step=STEP, w=384):
     os.makedirs(fdir, exist_ok=True)
-    for k, t in enumerate((0.8, 2.4, 4.0)):
-        f = os.path.join(fdir, f"{k}.jpg")
-        ff(["-ss", str(t), "-i", clip, "-frames:v", "1", "-q:v", "3", f])
-        if not os.path.exists(f):
-            return ["kare alinamadi"]
-        p = check_img(f, scene)
-        if p:
-            return p
-    return []
+    for f in glob.glob(os.path.join(fdir, "*.jpg")):
+        os.remove(f)
+    ff(["-i", video, "-vf", f"fps={1 / step:.3f},scale={w}:-2", "-q:v", "3", os.path.join(fdir, "f%04d.jpg")])
+    return sorted(glob.glob(os.path.join(fdir, "f*.jpg")))
 
 
-def scene_clip(job, i, shot):
-    """Gorselden 5 sn klip. Sorunluysa 1 kez yeniden denenir; yine sorunluysa (ya da bakiye yoksa) fotograf yavas yakinlasma olur."""
+def jumps(fl):
+    """Ani goruntu sicramasi (bicim degistirme/kopma): ardisik kare farki medyanin cok ustundeyse o kare supheli."""
+    try:
+        import cv2, numpy as np
+        g = [cv2.resize(cv2.imread(f, cv2.IMREAD_GRAYSCALE), (64, 112)).astype("float32") for f in fl]
+        d = [float(np.mean(np.abs(g[k] - g[k - 1]))) for k in range(1, len(g))]
+        if len(d) < 4:
+            return set()
+        med = sorted(d)[len(d) // 2] + 1.0
+        return {k for k in range(1, len(g)) if d[k - 1] > max(4 * med, 18)}
+    except Exception as e:
+        log("sicrama kontrolu atlandi:", str(e)[:100])
+        return set()
+
+
+def inspect(video, scene, fdir, final=False):
+    """Ajan: videoyu 0.25 sn arayla kare kare izler. Doner: her karenin iyi/kotu listesi + bulunan hatalar."""
+    import qc
+    fl = frames(video, fdir)
+    bad, notes, unchecked = (set() if final else set(jumps(fl))), [], 0
+    for n in sorted(bad):
+        notes.append(f"{n * STEP:.2f}s ani sicrama")
+    for g in range(0, len(fl), 4):
+        grp = fl[g:g + 4]
+        while len(grp) < 4:
+            grp = grp + [grp[-1]]
+        grid = os.path.join(fdir, f"grid{g // 4:03d}.jpg")
+        ff(["-i", grp[0], "-i", grp[1], "-i", grp[2], "-i", grp[3], "-filter_complex",
+            "[0:v][1:v]hstack[a];[2:v][3:v]hstack[b];[a][b]vstack", "-q:v", "3", grid])
+        res = qc.vision(grid, ASK_FINAL if final else ASK_GRID.format(scene=scene[:300]))
+        if res.get("unchecked"):
+            unchecked += 1
+        for b in res.get("bad") or []:
+            try:
+                k = g + int(b) - 1
+            except Exception:
+                continue
+            if 0 <= k < len(fl):
+                bad.add(k)
+        for d in res.get("defects") or []:
+            if isinstance(d, dict):
+                notes.append(f"{(g + int(d.get('frame', 1) or 1) - 1) * STEP:.2f}s {d.get('type')}: {str(d.get('detail', ''))[:60]}")
+    good = [k not in bad for k in range(len(fl))]
+    return {"good": good, "notes": notes, "unchecked": unchecked, "n": len(fl)}
+
+
+def windows(good, lo=0.6, hi=1.0, n=2):
+    """Temiz karelerden en iyi n pencere (sn). Klibin bastaki kismi tercih edilir (AI ilerledikce bozulur)."""
+    runs, s = [], None
+    for k, g in enumerate(good + [False]):
+        if g and s is None:
+            s = k
+        elif not g and s is not None:
+            runs.append((s, k))
+            s = None
+    out = []
+    for a, b in runs:
+        t0, t1 = a * STEP + 0.05, b * STEP - 0.05
+        while t1 - t0 >= lo and len(out) < n * 3:
+            ln = min(hi, t1 - t0)
+            out.append((round(t0, 2), round(ln, 2)))
+            t0 += ln + 0.3
+    out.sort(key=lambda w: (w[0] > 3.0, -w[1], w[0]))
+    pick = []
+    for w in out:
+        if all(abs(w[0] - p[0]) >= 0.9 for p in pick):
+            pick.append(w)
+        if len(pick) >= n:
+            break
+    return sorted(pick)
+
+
+def scene_clip(job, i, shot, img):
+    """5 sn klip + ajan kontrolu. Temiz pencere yoksa 1 kez yeniden uretilir. Sabit gorsele dusulmez."""
     out = os.path.join(job, f"c{i}.mp4")
     rec = jload(os.path.join(job, "clips.json"), {}) or {}
     if str(i) in rec:
-        return out if rec[str(i)] == "clip" else None
-    img = scene_image(job, i, shot["image"])
-    res = "still"
-    if E("WIRO_API_KEY") and spent_today() < float(CFG.get("daily_budget_usd", 2.5)):
-        for a in range(2):
-            try:
-                add_spent(wiro_clip(img, shot["motion"] + ". Slow, natural, realistic movement only. Keep the exact scene, people and animal.", out))
-                probs = check_clip(out, shot["image"])
-            except Exception as e:
-                probs = [str(e)[:200]]
-                if any(k in str(e).lower() for k in ("balance", "insufficient", "credit", "baslamadi")):
-                    break
-            if not probs:
-                res = "clip"
-                break
-            log(f"klip {i} sorunlu ({a + 1}/2): {'; '.join(probs)[:150]}")
-            if os.path.exists(out):
-                os.remove(out)
-    rec[str(i)] = res
+        return rec[str(i)]
+    info = {"wins": [], "notes": []}
+    for a in range(2):
+        if not os.path.exists(out):
+            if spent_today() >= float(CFG.get("daily_budget_usd", 5)):
+                raise RuntimeError(f"gunluk butce doldu (${spent_today():.2f})")
+            add_spent(wiro_clip(img, shot["motion"] + ". The movement starts immediately. Slow, natural, realistic movement only. "
+                                "Keep the exact same people, animal and room.", out))
+        qi = inspect(out, shot["image"], out[:-4] + "_qc")
+        wins = windows(qi["good"])
+        info = {"wins": wins, "notes": qi["notes"][:12], "unchecked": qi["unchecked"], "try": a + 1}
+        log(f"klip {i} ({shot.get('role')}): {sum(qi['good'])}/{qi['n']} kare temiz, pencere {wins}")
+        if wins and sum(w[1] for w in wins) >= 0.9:
+            break
+        log(f"klip {i} kullanilamaz ({a + 1}/2): {'; '.join(qi['notes'])[:200]}")
+        os.rename(out, out[:-4] + f"_red{a}.mp4")
+        info["wins"] = []
+    rec[str(i)] = info
     jsave(os.path.join(job, "clips.json"), rec)
-    return out if res == "clip" else None
+    return info
+
+
+# ---------------------------------------------------------------- gercek urun videosu
+def real_clips(product):
+    vids = []
+    lib = os.path.join(DATA, "real")
+    os.makedirs(lib, exist_ok=True)
+    for n, url in enumerate(product.get("real_videos") or []):
+        p = os.path.join(lib, f"{product['id']}_{n}.mp4")
+        if not os.path.exists(p):
+            try:
+                download(url, p)
+            except Exception as e:
+                log("gercek video indirilemedi:", str(e)[:120])
+                continue
+        if dur(p) > 1.5:
+            vids.append(p)
+    return vids
+
+
+def real_windows(vids, rnd, n=2):
+    out = []
+    for _ in range(n * 4):
+        if not vids or len(out) >= n:
+            break
+        v = rnd.choice(vids)
+        d = dur(v)
+        ln = round(rnd.uniform(0.9, 1.3), 2)
+        t = round(rnd.uniform(0.3, max(0.31, d - ln - 0.3)), 2)
+        if all(abs(t - o[1]) > 1.2 or o[0] != v for o in out):
+            out.append((v, t, ln))
+    return out
 
 
 # ---------------------------------------------------------------- kurgu
-def seg_from_clip(clip, d, out):
-    ff(["-i", clip, "-t", f"{d:.2f}", "-vf", f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps={FPS},format=yuv420p",
-        "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", out])
-
-
-def seg_from_still(img, d, out, zoom_in=True):
-    """Fotograf: arka plan ayni fotografin bulanik hali (dikeye doldurur), onde fotograf, yavas yakinlasma."""
-    n = int(d * FPS)
-    z = "min(1+0.0012*on,1.12)" if zoom_in else "max(1.12-0.0012*on,1)"
-    vf = (f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=30:5,eq=brightness=-0.05[bg];"
-          f"[0:v]scale={W - 60}:-2[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,"
-          f"zoompan=z='{z}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={n}:s={W}x{H}:fps={FPS},format=yuv420p[v]")
-    ff(["-i", img, "-filter_complex", vf, "-map", "[v]", "-frames:v", str(n), "-c:v", "libx264", "-preset", "veryfast",
-        "-crf", "19", out])
+def cut(src, t0, ln, out, speed=1.0):
+    vf = (f"scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H},setpts=PTS/{speed},fps={FPS},"
+          "eq=saturation=1.06:contrast=1.03,format=yuv420p")
+    ff(["-ss", f"{t0:.2f}", "-i", src, "-t", f"{ln * speed:.2f}", "-vf", vf, "-an", "-frames:v", str(int(ln * FPS)),
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", out])
 
 
 def wrap(t, n=20):
@@ -303,11 +495,45 @@ def music(job):
     have = sorted(glob.glob(os.path.join(lib, "*.mp3")))
     if len(have) < 4 and E("WIRO_API_KEY"):
         import sfx
-        sfx.VOCAB["reel_music"] = ("gentle warm acoustic background music, soft ukulele and light piano, cozy and happy, steady rhythm", 22, True)
+        sfx.VOCAB["reel_music"] = ("upbeat playful pet video background music, light pizzicato and soft claps, happy, steady rhythm", 22, True)
         p = os.path.join(lib, f"m{len(have) + 1}.mp3")
         if sfx.generate("reel_music", p):
             have.append(p)
     return random.Random(code(job)).choice(have) if have else None
+
+
+def timeline(pl, info, reals, rnd):
+    """Hikaye sirasi: kanca -> sahip -> tuhaflik -> fark etme -> GERCEK isik -> sevinc -> GERCEK isik (CTA). Her kesit 0.6-1.0 sn."""
+    by = {}
+    for i, shot in enumerate(pl["shots"], 1):
+        for t0, ln in info.get(str(i), {}).get("wins", []):
+            by.setdefault(shot.get("role") or str(i), []).append((os.path.join("c%d.mp4" % i), t0, ln, shot.get("role")))
+    order = ["hook", "hook", "owner", "oddity", "owner", "notice", "REAL", "joy", "notice", "REAL"]
+    seq, used = [], set()
+    ri = 0
+    for role in order:
+        if role == "REAL":
+            if ri < len(reals):
+                v, t, ln = reals[ri]
+                seq.append((v, t, ln, "real"))
+                ri += 1
+            continue
+        for c in by.get(role, []):
+            if c not in used:
+                seq.append(c)
+                used.add(c)
+                break
+    for cs in by.values():  # kalan temiz pencerelerle 9-13 sn'ye tamamla
+        for c in cs:
+            if sum(s[2] for s in seq) >= 9.5:
+                break
+            if c not in used:
+                seq.insert(max(1, len(seq) - 2), c)
+                used.add(c)
+    if seq and seq[-1][3] == "real":
+        v, t, ln, r = seq[-1]
+        seq[-1] = (v, max(0.2, t - 0.6), min(2.2, ln + 1.0), r)  # CTA icin son kesit uzun
+    return seq
 
 
 def render(job, pl, product):
@@ -315,54 +541,74 @@ def render(job, pl, product):
     if os.path.exists(out):
         return out
     rnd = random.Random(code(job))
-    d1, d2 = rnd.uniform(3.0, 3.6), rnd.uniform(2.6, 3.3)
-    d3, d4 = rnd.uniform(2.6, 3.2), rnd.uniform(3.0, 3.6)
-    segs = []
-    for i, (shot, d) in enumerate(zip(pl["shots"][:2], (d1, d2)), 1):
-        clip = scene_clip(job, i, shot)
-        s = os.path.join(job, f"seg{i}.mp4")
-        if clip:
-            seg_from_clip(clip, d, s)
-        else:
-            seg_from_still(os.path.join(job, f"s{i}.jpg"), d, s, zoom_in=i == 1)
-        segs.append(s)
-    photos = product.get("photos") or []
-    if not photos:
-        raise RuntimeError("urunun fotografi yok (reels/<isim>.json -> photos)")
-    pick = rnd.sample(photos, min(2, len(photos))) if len(photos) > 1 else photos * 2
-    for k, (url, d) in enumerate(zip(pick, (d3, d4)), 3):
-        ph = os.path.join(job, f"p{k}.jpg")
-        if not os.path.exists(ph):
-            download(url, ph)
-        s = os.path.join(job, f"seg{k}.mp4")
-        seg_from_still(ph, d, s, zoom_in=k == 3)
-        segs.append(s)
-    lst = os.path.join(job, "segs.txt")
-    open(lst, "w").write("".join(f"file '{s}'\n" for s in segs))
-    raw = os.path.join(job, "raw.mp4")
-    ff(["-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", raw])
+    info, anchor = {}, None
+    order = sorted(range(1, len(pl["shots"]) + 1), key=lambda i: pl["shots"][i - 1].get("role") != "owner")
+    for i in order:  # once sahip+hayvan karesi (referans), digerleri onunla ayni kisi/oda
+        img = scene_image(job, i, pl["shots"][i - 1], anchor)
+        if anchor is None and pl["shots"][i - 1].get("role") == "owner":
+            anchor = img
+    for i, shot in enumerate(pl["shots"], 1):
+        info[str(i)] = scene_clip(job, i, shot, os.path.join(job, f"s{i}.jpg"))
+    reals = real_windows(real_clips(product), rnd)
+    for rnd_fix in range(4):
+        seq = timeline(pl, info, reals, rnd)
+        total = sum(s[2] for s in seq)
+        if total < 7.5 or len(seq) < 6:
+            raise RuntimeError(f"temiz kesit yetmedi ({len(seq)} kesit, {total:.1f} sn): klipler cok hatali")
+        segs = []
+        for n, (src, t0, ln, role) in enumerate(seq):
+            s = os.path.join(job, f"cut{n:02d}.mp4")
+            cut(src if os.path.isabs(src) else os.path.join(job, src), t0, ln, s)
+            segs.append(s)
+        lst = os.path.join(job, "segs.txt")
+        open(lst, "w").write("".join(f"file '{s}'\n" for s in segs))
+        raw = os.path.join(job, "raw.mp4")
+        ff(["-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", raw])
+        # son kontrol: biten videoyu (yazisiz) ajan bastan sona kare kare izler; hatali kesit havuzdan cikarilir, kurgu yenilenir
+        qi = inspect(raw, "a short pet video: " + pl["shots"][0]["image"][:150], os.path.join(job, "final_qc"), final=True)
+        bounds, acc = [], 0.0
+        for src, t0, ln, role in seq:
+            bounds.append((acc, acc + ln, src, t0, role))
+            acc += ln
+        badcuts = set()
+        for k, g in enumerate(qi["good"]):
+            if not g:
+                t = k * STEP
+                for b0, b1, src, t0, role in bounds:
+                    if b0 <= t < b1 and role != "real":
+                        badcuts.add((src, t0))
+        jsave(os.path.join(job, "qc.json"), {"round": rnd_fix + 1, "notes": qi["notes"][:20], "bad_cuts": sorted(map(list, badcuts)),
+                                              "cuts": [[s[0], s[1], s[2], s[3]] for s in seq]})
+        if not badcuts:
+            break
+        log(f"son kontrol tur {rnd_fix + 1}: {len(badcuts)} hatali kesit cikariliyor: {'; '.join(qi['notes'])[:200]}")
+        for i in info:
+            src = f"c{i}.mp4"
+            info[i]["wins"] = [w for w in info[i].get("wins", []) if (src, w[0]) not in badcuts]
+    else:
+        raise RuntimeError("son kontrolde 4 turda hatasiz kurgu cikmadi")
     total = dur(raw)
-    # yazilar: telefonun guvenli alani (ust %16-35, sag butonlardan uzak)
+    hook_end = min(2.2, seq[0][2] + (seq[1][2] if len(seq) > 1 else 0))
     draws = []
     for n, line in enumerate(wrap(pl["hook"])):
         draws.append(f"drawtext=fontfile={FONT}:text='{esc(line)}':fontsize=66:fontcolor=white:borderw=6:bordercolor=black@0.85:"
-                     f"x=(w-text_w)/2-30:y=h*0.17+{n * 84}:enable='lt(t,{d1:.2f})'")
-    cs = max(total - d4, 0)
+                     f"x=(w-text_w)/2-30:y=h*0.17+{n * 84}:enable='lt(t,{hook_end:.2f})'")
+    cs = max(total - seq[-1][2], total - 2.2, 0)
     draws.append(f"drawtext=fontfile={FONT}:text='{esc(CTA)}':fontsize=54:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=22:"
                  f"x=(w-text_w)/2-30:y=h*0.20:enable='gte(t,{cs:.2f})'")
     m = music(job)
     tmp = out + ".tmp.mp4"
     if m:
         ff(["-i", raw, "-i", m, "-filter_complex",
-            f"[0:v]{','.join(draws)}[v];[1:a]atrim=0:{total:.2f},asetpts=N/SR/TB,volume=0.35,afade=t=in:d=0.6,"
-            f"afade=t=out:st={max(total - 1.2, 0):.2f}:d=1.2[a]", "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "veryfast",
+            f"[0:v]{','.join(draws)}[v];[1:a]atrim=0:{total:.2f},asetpts=N/SR/TB,volume=0.35,afade=t=in:d=0.4,"
+            f"afade=t=out:st={max(total - 1.0, 0):.2f}:d=1.0[a]", "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "veryfast",
             "-crf", "19", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", tmp])
     else:
         ff(["-i", raw, "-f", "lavfi", "-t", f"{total:.2f}", "-i", "anullsrc=r=44100:cl=stereo", "-filter_complex", f"[0:v]{','.join(draws)}[v]",
             "-map", "[v]", "-map", "1:a", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-c:a", "aac", "-shortest",
             "-movflags", "+faststart", tmp])
     os.replace(tmp, out)
-    log(f"reel hazir: {out} ({total:.1f} sn)")
+    log(f"reel hazir: {out} ({total:.1f} sn, {len(seq)} kesit)")
     return out
 
 
@@ -515,11 +761,11 @@ def try_post():
 
 # ---------------------------------------------------------------- uretim
 def produce(product_id=None):
-    prods = [p for p in CFG.get("products", []) if p.get("photos")]
+    prods = list(CFG.get("products", []))
     if product_id:
         prods = [p for p in prods if p["id"] == product_id]
     if not prods:
-        raise RuntimeError("uretilecek urun yok (photos dolu bir urun lazim)")
+        raise RuntimeError("uretilecek urun yok (reels/<isim>.json -> products)")
     job = next((j for j in jobs() if status_of(j) == "URETIMDE"), None)
     if not job:
         job = os.path.join(JOBS, dt.datetime.now(TZ).strftime("%Y%m%d-%H%M"))
@@ -612,7 +858,9 @@ def probe():
     print("gorsel:", img, "sorunlar:", check_img(img, prompt) or "yok")
     clip = os.path.join(out, "reel_probe.mp4")
     c = wiro_clip(img, "the dog slowly lifts its head and sighs. Slow, natural, realistic movement only.", clip)
-    print(f"klip: {clip}  maliyet: ${c:.3f}  sorunlar: {check_clip(clip, prompt) or 'yok'}")
+    qi = inspect(clip, prompt, clip[:-4] + "_qc")
+    print(f"klip: {clip}  maliyet: ${c:.3f}  temiz kare: {sum(qi['good'])}/{qi['n']}  pencereler: {windows(qi['good'])}")
+    print("ajan notlari:", "; ".join(qi["notes"]) or "yok")
 
 
 if __name__ == "__main__":
