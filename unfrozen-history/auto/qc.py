@@ -130,6 +130,8 @@ def hard(res, img=None, period="", strict_text=True):
         if not isinstance(d, dict) or d.get("type") not in HARD or d["type"] in seen:
             continue
         detail = str(d.get("detail", ""))
+        if detail.strip().lower().strip(".") in ("", "none", "n/a", "no", "nothing", "null"):  # model 'sorun yok' demek istemis
+            continue
         if NOISE.search(detail) and d["type"] in ("text", "face", "modern", "era"):
             continue
         if img and not confirm(img, d["type"], period):

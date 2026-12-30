@@ -129,10 +129,27 @@ def bible(job, story):
     return b
 
 
+BANNED_OBJ = [  # senaryo bu nesneleri isterse model kurala ragmen ciziyor: istemde zararsiz karsiliklariyla degistir
+    (r"\b(weather |route |hand-drawn |old )?(maps?|charts?|diagrams?)( with [^,.;]*(arrows?|lines?|routes?)[^,.;]*)?", "papers and a lantern on a desk"),
+    (r"\b(chalk|black)boards?( [^,.;]*)?", "a plain wooden wall"),
+    (r"\b(giant |large |huge |tall )?thermometers?( [^,.;]*)?", "frost on a window pane"),
+    (r"\b(sign(post)?s?|placards?|posters?|newspapers?|headlines?)( (with|reading|saying) [^,.;]*)?", "weathered wooden boards"),
+    (r"\b(grave markers?|crosses with names|headstones?|tombstones?)", "a snowy field with a wooden fence"),
+    (r"\barrows?\b", ""),
+    (r"\b(with (the )?(names?|words?|dates?|numbers?)|reading|labell?ed|inscribed|that says|saying|showing -?\d+)\b[^,.;]*", ""),
+]
+
+
+def clean_scene(t):
+    for pat, rep in BANNED_OBJ:
+        t = re.sub(pat, rep, t, flags=re.I)
+    return re.sub(r"\s{2,}", " ", t)
+
+
 def prompt_for(job, story, b):
     vb = bible(job, story)["bible"]
     wx = (", " + WEATHER.get(b.get("weather"), "")) if CH.get("snow", True) else ""
-    return style_for(job, b) + (f"[Visual identity: {vb}] " if vb else "") + b["scene"] + wx + PERIOD
+    return style_for(job, b) + (f"[Visual identity: {vb}] " if vb else "") + clean_scene(b["scene"]) + wx + PERIOD
 
 
 EXTRA_SHOT = ["A different shot of the same moment: a close detail (hands, tools, objects, textures) of: ",
@@ -149,7 +166,8 @@ def prompt_k(job, story, i, k=1):
     b = story["beats"][i]
     p = prompt_for(job, story, b)
     if k > 1:
-        p = p.replace(b["scene"], EXTRA_SHOT[(i * 3 + k) % len(EXTRA_SHOT)] + b["scene"], 1)
+        sc = clean_scene(b["scene"])
+        p = p.replace(sc, EXTRA_SHOT[(i * 3 + k) % len(EXTRA_SHOT)] + sc, 1)
     return p
 
 
