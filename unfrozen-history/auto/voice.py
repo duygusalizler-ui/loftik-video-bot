@@ -1,7 +1,7 @@
 """Ses: Wiro ElevenLabs (yoksa edge-tts) -> voice.wav, sonra faster-whisper ile kelime zamani -> her beat'in baslangic/bitisi.
 Cikti: <is>/voice.wav, <is>/timing.json  {"beats": [[t0, t1], ...], "total": sn}"""
 import asyncio, hashlib, hmac, os, re, subprocess, sys, time, urllib.request
-from common import E, jload, jsave, log
+from common import E, jload, jsave, log, wiro_broke, wiro_wait
 
 CHUNK = 2200
 URL_RE = re.compile(r"https?://[^\s\"']+\.(?:mp3|wav|m4a|ogg)", re.I)
@@ -47,14 +47,14 @@ def norm(w):
     return re.sub(r"[^a-z0-9]", "", w.lower())
 
 
-def make(job, story):
+def make(job, story, allow_wiro=True):
     wav, tpath = os.path.join(job, "voice.wav"), os.path.join(job, "timing.json")
     if os.path.exists(tpath):
         return jload(tpath)
     parts, how = chunks(story["beats"]), "wiro"
     pdir = os.path.join(job, "voice_parts"); os.makedirs(pdir, exist_ok=True)
     files = []
-    use_wiro = bool(E("WIRO_API_KEY"))
+    use_wiro = allow_wiro and bool(E("WIRO_API_KEY"))
     for i, text in enumerate(parts):
         p = os.path.join(pdir, f"p{i:03d}.mp3")
         if not (os.path.exists(p) and os.path.getsize(p) > 20000):
@@ -64,13 +64,16 @@ def make(job, story):
                     try:
                         wiro(text, p); ok = True; break
                     except Exception as e:
-                        log(f"wiro parca {i} deneme {a + 1}: {str(e)[:150]}"); time.sleep(10 * (a + 1))
+                        log(f"wiro parca {i} deneme {a + 1}: {str(e)[:150]}")
+                        if wiro_broke(e):  # bakiye bitti: ucuz sese dusme, bakiye yuklenince devam
+                            wiro_wait(e)
+                        time.sleep(10 * (a + 1))
             if not ok:
                 if use_wiro:  # ses karismasin: hepsini edge ile bastan
                     log("UYARI: Wiro calismadi, tum ses edge-tts ile uretiliyor")
                     for f in os.listdir(pdir): os.remove(os.path.join(pdir, f))
                     use_wiro, how = False, "edge"
-                    return make(job, story)
+                    return make(job, story, allow_wiro=False)
                 edge(text, p); how = "edge"
         files.append(p)
         log(f"ses parca {i + 1}/{len(parts)}")

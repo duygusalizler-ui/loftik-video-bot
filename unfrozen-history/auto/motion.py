@@ -161,13 +161,18 @@ def make(job, story, timing):
                 ok, probs = check(clip, per)
             except Exception as e:
                 probs = [str(e)[:200]]
-                stop = any(k in str(e).lower() for k in ("balance", "insufficient", "credit", "baslamadi"))
+                from common import wiro_broke
+                stop = wiro_broke(e)
             if ok:
                 break
             if os.path.exists(clip):
                 os.remove(clip)
             if stop:
                 break
+        if stop:  # bakiye bitti: klipsiz videoya dusme, kaydetmeden bekle (bakiye yuklenince ayni yerden devam)
+            jsave(path, rec)
+            from common import wiro_wait
+            wiro_wait("; ".join(probs))
         rec["clips"][name] = {"beat": i, "why": why, "ok": ok, "problems": probs}
         rec["cost"] = round(spent, 4)
         jsave(path, rec)

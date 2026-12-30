@@ -73,6 +73,8 @@ def main(force=False):
         try:
             import motion
             motion.make(job, st, tm)  # acilis + kritik sahneler icin hareketli klipler (Wiro); hata uretimi durdurmaz
+        except QuotaWait:
+            raise  # Wiro bakiyesi bitti: klipsiz devam etme, bekle
         except Exception as e:
             log("hareketli klipler atlandi:", str(e)[:200])
         import render as R, finish as F, upload as U

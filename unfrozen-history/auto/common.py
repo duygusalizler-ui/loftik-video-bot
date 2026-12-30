@@ -233,3 +233,21 @@ def drop_bad_media(p):
         log("bozuk dosya siliniyor, yeniden uretilecek:", p)
         os.remove(p)
     return os.path.exists(p)
+
+
+BROKE = ("balance", "insufficient", "credit", "fund", "payment required", "not enough")
+
+
+def wiro_broke(err):
+    """Wiro bakiyesi bitti mi (hata metninden). Bittiyse is durdurulur, bakiye yuklenince kaldigi yerden devam eder."""
+    return any(k in str(err).lower() for k in BROKE)
+
+
+def wiro_wait(err):
+    """Bakiye bitti: bir kez Telegram uyarisi, sonra QuotaWait (hata sayilmaz, her turda tekrar denenir)."""
+    flag = os.path.join(os.environ.get("UF_DATA") or os.path.expanduser("~/unfrozen-data"), "wiro_broke.flag")
+    if not os.path.exists(flag) or time.time() - os.path.getmtime(flag) > 6 * 3600:
+        open(flag, "w").write(str(err)[:300])
+        telegram("⚠️ Wiro bakiyesi bitti: ses/klip üretimi durdu. Bakiye yüklenince fabrika kaldığı yerden devam eder "
+                 "(ucuz sese ya da klipsiz videoya düşmez).")
+    raise QuotaWait("Wiro bakiyesi bitti: " + str(err)[:200])
