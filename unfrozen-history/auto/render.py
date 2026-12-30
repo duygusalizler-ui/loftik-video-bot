@@ -267,7 +267,8 @@ def depth_maps(imgdir, n):
 
 def make(job, story, timing):
     out = os.path.join(job, "video.mp4")
-    if os.path.exists(out):
+    from common import drop_bad_media
+    if drop_bad_media(out):
         return out
     imgdir = os.path.join(job, "img")
     beats, ranges = story["beats"], timing["beats"]

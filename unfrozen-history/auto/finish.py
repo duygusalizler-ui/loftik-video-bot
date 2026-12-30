@@ -127,6 +127,8 @@ def variants(job, story):
 def make(job, story, timing):
     final = os.path.join(job, "final.mp4")
     beats, ranges = story["beats"], timing["beats"]
+    from common import drop_bad_media
+    drop_bad_media(final)
     if not os.path.exists(final):
         video, voice = os.path.join(job, "video.mp4"), os.path.join(job, "voice.wav")
         T = dur(video)
@@ -157,7 +159,8 @@ def make(job, story, timing):
             flt += "[sc2]anullsink;"
         flt += f"{''.join(mix)}amix=inputs={len(mix)}:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[a]"
         run("ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", flt, "-map", "0:v", "-map", "[a]", "-c:v", "copy",
-            "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", final)
+            "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", final + ".part.mp4")
+        os.replace(final + ".part.mp4", final)  # yarim final.mp4 kalmasin
         jsave(os.path.join(job, "story.json"), story)
     open(os.path.join(job, "subtitles_en.srt"), "w", encoding="utf-8").write(srt(beats, ranges))
     thumb = thumbnail(job, story)

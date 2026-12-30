@@ -212,3 +212,24 @@ def download(url, out, timeout=300):
         for ch in r.iter_content(1 << 16):
             f.write(ch)
     return out
+
+
+
+def media_ok(p):
+    """Video/ses dosyasi saglam mi (yarim kalmis render ya da disk dolu iken yazilmis dosya degil)."""
+    import subprocess
+    if not os.path.exists(p) or os.path.getsize(p) < 1000:
+        return False
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", p], capture_output=True, text=True)
+    try:
+        return float(r.stdout.strip()) > 1.0
+    except ValueError:
+        return False
+
+
+def drop_bad_media(p):
+    """Bozuk dosyayi silip yeniden uretilmesini saglar. Saglamsa True."""
+    if os.path.exists(p) and not media_ok(p):
+        log("bozuk dosya siliniyor, yeniden uretilecek:", p)
+        os.remove(p)
+    return os.path.exists(p)
