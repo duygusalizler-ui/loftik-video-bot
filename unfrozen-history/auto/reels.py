@@ -596,7 +596,7 @@ def wiro_clip(img, prompt, out, model=None, mode=None):
     tid = open(tf).read().strip() if os.path.exists(tf) else None
     if not tid:
         if "kling-v3" in model:  # V3: negatif alan yok, oran gorselden gelir, ses kapali
-            data = {"prompt": (prompt + " Avoid: " + NEG)[:2400], "duration": "5", "mode": mode, "sound": "off"}
+            data = {"prompt": (prompt + " Avoid: " + NEG)[:2400], "duration": "5", "mode": mode, "sound": "off", "ratio": "9:16"}
         else:
             data = {"prompt": prompt[:2000], "negativePrompt": NEG, "duration": "5", "mode": mode, "ratio": "9:16"}
         with open(img, "rb") as f:
