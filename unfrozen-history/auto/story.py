@@ -26,7 +26,7 @@ place, period-correct clothing, objects, weather, light, action, camera distance
 People are always seen from behind, in silhouette, far away, or with faces hidden by hoods/scarves/shadow. Never a visible face.""" + ("" if not CH.get("figures") else """
 (Channel look: every person is drawn as a faceless mannequin with a blank smooth head, so people MAY face the camera; show emotion through
 posture, hands and body language.)""") + """
-Never modern objects. Never text or signs in the image: no newspapers, posters, signposts with words, labelled maps, chalkboards or route lines. Vary the scenes: wide landscapes, close details (hands, tools, food, boots,
+Never modern objects. Never text or signs in the image: no newspapers, posters, signposts with words, maps of any kind, chalkboards, grave markers with names or route lines. Fire only in a fireplace, stove, lantern or candle, never on a floor, table or in a barn. Objects at their real size (no giant thermometers or clocks). Vary the scenes: wide landscapes, close details (hands, tools, food, boots,
 fire, maps on a table), groups, single figures, interiors. Two beats in a row must not show the same picture.
 "weather": one of blizzard, snow, calm, night, indoor, thaw (true season of that moment)."""
 

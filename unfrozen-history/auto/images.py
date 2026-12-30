@@ -19,6 +19,8 @@ if CH.get("figures"):  # kanal imzasi: yuzsuz manken figurler (yuzler hic gorunm
     STYLE = re.sub(r"people seen from behind or in silhouette with faces hidden, ", "", STYLE)
     _fig = (CH["figures"].rstrip(". ") + "; every person is fully clothed in heavy period clothing; no realistic human faces, no statues with faces"
             "; no route lines, no arrows, no glowing lines drawn on the ground; no signs, newspapers, posters or labels with writing"
+            "; no maps, charts, diagrams or chalkboards; everyday objects at their real size (a thermometer is small, on a wall)"
+            "; fire only inside a fireplace, stove, lantern or candle, never on a floor, table or in a barn"
             + ("; snowy winter setting" if CH.get("snow", True) else ""))
     STYLE = STYLE.replace(" Scene: ", " " + _fig + ". Scene: ") if " Scene: " in STYLE else STYLE + _fig
 

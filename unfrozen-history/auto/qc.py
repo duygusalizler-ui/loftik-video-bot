@@ -20,6 +20,10 @@ TYPES = """Defect types:
 - "era": people, clothing, weapons, ships or buildings clearly from a different era or place than the story's period
   (for example Vikings, knights or WWII soldiers in a 1915 story, a steel liner instead of a wooden sailing ship)
 - "glitch": warped, smeared, torn or doubled areas, broken objects, empty black or blank areas
+- "absurd": something physically impossible or wrong for a documentary: open fire burning on a floor, table, bed or inside a barn
+  next to hay (fire is fine only in a fireplace, stove, lantern, candle or an outdoor campfire); an everyday object shown at
+  impossible giant size (a thermometer, clock or lantern as tall as a person) or floating in the air; a map, chart or diagram
+  with drawn lines or arrows; a chalkboard or blackboard with drawings or writing
 - "mismatch": ONLY if the main subject is completely different from the description (for example a ship instead of a wagon train).
   Missing small details, different camera angle, weather or number of people are NOT a mismatch.
 Report only defects that are clearly visible. If nothing is clearly wrong return an empty list.
@@ -29,7 +33,7 @@ ASK = """You inspect images for a TV documentary. Story period and place: {perio
 ASK_FRAME = """You inspect a frame of a finished TV documentary. Story period and place: {period}. It should show: "{scene}".
 Falling snowflakes, film grain, a soft vignette, a frosty icy border and title text in the lower-left corner are intentional: ignore them.
 """ + TYPES
-HARD = {"text", "anatomy", "face", "modern", "era", "glitch"}
+HARD = {"text", "anatomy", "face", "modern", "era", "glitch", "absurd"}
 if CH.get("figures"):  # kanalin imzasi: yuzsuz manken figurler -> manken kafasi dogru, gercek insan yuzu hata
     _F = ('- "face": any person (even a small or distant figure) who has a real human face with eyes, nose or mouth. '
           'Blank smooth faceless mannequin heads are intended and correct: never report them')
@@ -89,6 +93,9 @@ QUESTIONS = {
     "modern": "Is there an object that clearly could not have existed yet in {period} (judge by that exact year: e.g. a smartphone, plastic items, a modern car, modern clothing)? Things that already existed then are correct: pocket watches, lanterns, compasses, wooden or steam ships, wool coats, and for stories after about 1880-1910 also telegraph/telephone poles and wires, electric lamps, early telephones and early cars.",
     "era": "Do the people, clothing, weapons or ships clearly belong to a completely different era (for example Vikings, knights, WWII soldiers, a modern steel cruise liner) than {period}?",
     "glitch": "Is there an obvious rendering glitch: warped or smeared areas, doubled objects, torn image parts, or empty black/blank patches?",
+    "absurd": ("Does the picture show any of these: open fire burning on a floor, table, bed or inside a barn near hay (not in a fireplace, "
+               "stove, lantern, candle or outdoor campfire); an everyday object at impossible giant size (a thermometer, clock or lantern "
+               "as tall as a person) or floating in the air; a map, chart or diagram with drawn lines or arrows; a chalkboard with drawings or writing?"),
 }
 if CH.get("figures"):
     QUESTIONS["face"] = ("Does any person in this picture, even a small or distant one, have a real human face with visible eyes, nose or mouth, "
@@ -105,7 +112,7 @@ def confirm(img, typ, period):
     return bool(r.get("yes", False)) if "yes" in r else False
 
 
-def hard(res, img=None, period=""):
+def hard(res, img=None, period="", strict_text=True):
     """Engelleyen sorunlar (mismatch haric). Bariz yanlis alarmlar elenir; img verilirse her sorun ikinci modelle dogrulanir."""
     if "defects" not in res:
         return [] if res.get("ok", True) else [str(p) for p in res.get("problems", []) if "match" not in str(p).lower()]
@@ -113,6 +120,12 @@ def hard(res, img=None, period=""):
     if img and CH.get("figures"):  # imza tarzi: gercek yuz ya da kiyafetsiz figur ayrica sorulur (ilk model kacirabiliyor)
         if confirm(img, "face", period):
             seen.add("face"); out.append("face: a person with a real human face or without clothes")
+        # yazi ve imkansiz sahne (yerde ates, dev termometre, okli harita, kara tahta) de her gorselde ayrica sorulur:
+        # ilk model bunlari sik kaciriyordu (Children's Blizzard incelemesi)
+        if strict_text and confirm(img, "text", period):  # bitmis video karesinde altyazi/CTA olabilir: orada sorulmaz
+            seen.add("text"); out.append("text: readable writing inside the picture")
+        if confirm(img, "absurd", period):
+            seen.add("absurd"); out.append("absurd: impossible fire, giant object, map with arrows or chalkboard")
     for d in res.get("defects", []):
         if not isinstance(d, dict) or d.get("type") not in HARD or d["type"] in seen:
             continue
@@ -257,7 +270,7 @@ def gate(job, story, timing, video, rnd, only=None):
                 t = max(t, 5.0 if i == 0 else 0)
                 fimg = frame(video, min(t, s1 - 0.1), os.path.join(fdir, f"f{i:03d}_{j}.jpg"))
                 res = vision(fimg, ASK_FRAME.format(scene=b["scene"][:600], period=per))
-                p = hard(res, fimg, per)
+                p = hard(res, fimg, per, strict_text=False)
                 if p:
                     probs += p; bad_frames.append(os.path.basename(src)[:-4])
                 warn += soft(res)
