@@ -240,10 +240,10 @@ def make_plan(job, product):
                     price=product["price"], shipping=product.get("shipping", ""), problem=product.get("problem", ""),
                     character=character, angle=angle, recent="; ".join(h for h in recent if h) or "none",
                     cta=CFG.get("cta_word", "PAW")), 0.9)
-        if len(pl.get("shots", [])) >= 4 and pl.get("hook") and pl.get("caption"):
+        if len(pl.get("shots", [])) >= 3 and pl.get("hook") and pl.get("caption"):
             break
         log(f"plan eksik ({a + 1}/2): {json.dumps(pl)[:200]}")
-    if len(pl.get("shots", [])) < 4:
+    if len(pl.get("shots", [])) < 3:
         raise RuntimeError("plan eksik geldi: " + json.dumps(pl)[:300])
     nh, ntr, ok = fix_hook(pl["hook"])
     if nh:
