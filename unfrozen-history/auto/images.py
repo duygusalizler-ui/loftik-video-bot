@@ -48,7 +48,31 @@ class QuotaDone(QuotaWait):
     pass
 
 
+SENSITIVE = re.compile(r"\b(dead|death|died|dying|die|corpses?|bod(y|ies)|bodies|frozen to death|lifeless|killed?|kills?|blood\w*|bloody|"
+                       r"wounds?|naked|nude|bare|undress\w*|baby|babies|infants?|newborns?|child(ren)?|kids?|girls?|boys?|"
+                       r"grave\w*|coffins?|funeral|suffocat\w*|frostbit\w*|amputat\w*|limbs?|skin|pigs?)\b", re.I)
+
+
 def cf(prompt, out, w=1344, h=768):
+    """Gorsel uretir. Cloudflare guvenlik filtresi istemi reddederse (3030 'flagged') ayni istemi tekrar denemek
+    bosuna: once hassas kelimeler yumusatilir, olmazsa ayni anin kimsesiz sakin detay cekimi istenir."""
+    tries = [prompt]
+    soft = SENSITIVE.sub(lambda m: "travellers" if m.group(0).lower().startswith(("child", "kid", "girl", "boy")) else "", prompt)
+    soft = re.sub(r"\s{2,}", " ", soft)
+    tries.append(soft)
+    head, _, scene = soft.partition(" Scene: ")
+    tries.append((head + " Scene: " if scene else "") + "a quiet still-life detail, nobody in frame, peaceful mood, of: " + (scene or soft)[-500:])
+    for n, p in enumerate(tries):
+        try:
+            return _cf(p, out, w, h)
+        except RuntimeError as e:
+            if "flagged" not in str(e).lower() and "3030" not in str(e):
+                raise
+            log(f"gorsel istemi guvenlik filtresine takildi, yumusatilmis istem deneniyor ({n + 1}/{len(tries)})")
+    raise RuntimeError("cloudflare hata: istem guvenlik filtresine takildi (yumusatilmis halleri de)")
+
+
+def _cf(prompt, out, w=1344, h=768):
     acc, tok = E("CF_ACCOUNT_ID"), E("CF_API_TOKEN")
     if not (acc and tok):
         sys.exit("HATA: .env icinde CF_ACCOUNT_ID / CF_API_TOKEN yok")
