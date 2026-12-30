@@ -362,7 +362,11 @@ def wiro_clip(img, prompt, out):
         if not tid:
             raise RuntimeError(f"Wiro klip baslamadi (HTTP {r.status_code}): {json.dumps(j)[:300]}")
         open(tf, "w").write(str(tid))
-    cost = motion.wait(str(tid), out)
+    try:
+        cost = motion.wait(str(tid), out)
+    except RuntimeError as e:
+        os.remove(tf)  # bitmis ama video vermemis is: numara silinir, sonraki denemede yeni is acilir
+        raise RuntimeError(f"klip cikmadi, yeniden denenecek: {str(e)[:150]}")
     os.remove(tf)
     return cost
 
@@ -461,7 +465,13 @@ def scene_clip(job, i, shot, img):
                 raise RuntimeError(f"gunluk butce doldu (${spent_today():.2f})")
             keep = ("Keep the projector exactly the same shape and color, it does not move." if shot.get("role", "").startswith("product")
                     else "Keep the exact same people, animal and room.")
-            add_spent(wiro_clip(img, shot["motion"] + ". The movement starts immediately. Slow, natural, realistic movement only. " + keep, out))
+            try:
+                add_spent(wiro_clip(img, shot["motion"] + ". The movement starts immediately. Slow, natural, realistic movement only. " + keep, out))
+            except RuntimeError as e:
+                if "yeniden denenecek" in str(e) and a == 0:
+                    log(f"klip {i}: {str(e)[:150]}")
+                    continue
+                raise
         qi = inspect(out, shot["image"], out[:-4] + "_qc", product=shot.get("role", "").startswith("product"))
         wins = windows(qi["good"], n=3 if shot.get("role", "").startswith("product") else 2)
         info = {"wins": wins, "notes": qi["notes"][:12], "unchecked": qi["unchecked"], "try": a + 1}
@@ -831,6 +841,13 @@ def produce(product_id=None):
         raise RuntimeError("uretilecek urun yok (reels/<isim>.json -> products)")
     job = next((j for j in jobs() if status_of(j) == "URETIMDE"), None)
     if not job:
+        job = os.path.join(JOBS, dt.datetime.now(TZ).strftime("%Y%m%d-%H%M"))
+        os.makedirs(job, exist_ok=True)
+        jsave(os.path.join(job, "meta.json"), {"product": prods[len(jobs()) % len(prods)]["id"]})
+    old = jload(os.path.join(job, "plan.json"), {}) or {}
+    if old and not any(str(sh.get("role", "")).startswith("product") for sh in old.get("shots", [])):
+        touch(job, "FAILED", "eski surum plani (urun klibi yok), yeni isle baslaniyor")
+        log(f"reel {code(job)}: eski surum yarim is kapatildi")
         job = os.path.join(JOBS, dt.datetime.now(TZ).strftime("%Y%m%d-%H%M"))
         os.makedirs(job, exist_ok=True)
         jsave(os.path.join(job, "meta.json"), {"product": prods[len(jobs()) % len(prods)]["id"]})
