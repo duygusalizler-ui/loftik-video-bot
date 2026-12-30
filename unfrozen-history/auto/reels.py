@@ -230,9 +230,12 @@ pet store "{name}". Audience: {audience}
 Product: {what}. Price {price}, {shipping}.
 The video opens with REAL stock footage, then cuts to real clips of the product with a {pet} playing with its light.
 Clip A (first 3-4 s) shows: "{desc1}". Clip B (next 2 s) shows: "{desc2}".
-Write on-screen story text that matches EXACTLY what these clips show (never describe an action that is not in the clip), 3 lines,
+The story: the pet is bored and restless at home (the problem), then the product fixes it. Write on-screen story text that never
+contradicts what these clips show (never describe an action that is not in the clip), 3 lines,
 each 3-7 words, complete natural sentences a real American pet owner would write, no price, no emojis:
-  "hook" (over clip A, problem, curiosity), "turn" (over clip B, the funny or emotional moment), "solution" (when the product appears).
+  "hook" (over clip A: a strong scroll-stopping curiosity line about the pet's boredom, e.g. "My dog was bored out of his mind",
+  "He gave me this look every single day"), "turn" (over clip B, the funny or emotional moment), "solution" (when the product appears,
+  about the pet, not the brand name, e.g. "Now he chases these every night").
 Do NOT reuse or closely copy these recent hooks: {recent}
 "caption": 70-110 words, natural American English, speaks to the problem, explains how the product helps (only true facts from the
 product line above, no fake claims, no fake reviews), states the price {price} and {shipping} openly, says the link is in the bio,
@@ -240,9 +243,12 @@ and ends with: "Comment {cta} and we'll send you the link". Then 3-5 hashtags.
 Turkish translations for the owner: "hook_tr", "turn_tr", "solution_tr", "caption_tr".
 Return ONLY JSON: {{"hook": "...", "hook_tr": "...", "turn": "...", "turn_tr": "...", "solution": "...", "solution_tr": "...",
 "caption": "...", "caption_tr": "..."}}"""
-STOCK_Q = {"problem": ["bored {q}", "{q} lying on floor", "{q} looking out window", "sad {q}", "{q} sleeping on couch",
-                       "lazy {q}", "{q} waiting"],
-           "reaction": ["{q} playing", "excited {q}", "{q} tilting head", "funny {q}", "happy {q}", "{q} jumping", "{q} zoomies"]}
+STOCK_Q = {"problem": ["bored {q} lying on floor at home", "{q} lying on rug indoors", "{q} looking out window at home",
+                       "sad {q} on couch", "{q} lying on sofa bored", "{q} resting head on floor indoors", "{q} waiting at home"],
+           "reaction": ["{q} playing indoors", "{q} playing with toy at home", "excited {q} living room", "{q} tilting head indoors",
+                        "{q} jumping at home", "playful {q} on carpet", "{q} running in house"]}
+OUTDOOR = re.compile(r"\b(beach|ocean|sea|wave|waves|park|patio|garden|yard|grass|field|outdoor|outdoors|outside|snow|forest|"
+                     r"lake|river|street|walk|walking|leash|mountain|sand|car|boat|pool|trail|meadow|road|sunset|deck)\b", re.I)
 
 
 def pexels(query):
@@ -272,6 +278,9 @@ def stock_pick(job, n, kind, q, rnd):
                      and (f.get("height") or 0) <= 2000 and str(f.get("link", "")).startswith("https")]
             if not files:
                 continue
+            slug0 = re.sub(r"[-/]+", " ", re.sub(r"^.*/video/|-?\d+/?$", "", v.get("url", ""))).strip()
+            if OUTDOOR.search(slug0) or not slug0:
+                continue
             f = sorted(files, key=lambda f: abs((f.get("height") or 0) - 1920))[0]
             raw = os.path.join(job, f"stock{n}_src.mp4")
             download(f["link"], raw)
@@ -280,6 +289,9 @@ def stock_pick(job, n, kind, q, rnd):
                 "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", out])
             os.remove(raw)
             slug = re.sub(r"[-/]+", " ", re.sub(r"^.*/video/|-?\d+/?$", "", v.get("url", ""))).strip() or qq
+            if OUTDOOR.search(slug):
+                used.add(str(v["id"]))
+                continue
             used.add(str(v["id"]))
             s = state()
             s["stock_used"] = sorted(used)[-500:]
