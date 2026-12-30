@@ -225,6 +225,71 @@ def fix_hook(hook):
     return None, None, False
 
 
+STOCK_PLAN = """You are a short-form social media expert making an organic Instagram Reel (about 10 seconds, vertical, fast cuts) for the
+pet store "{name}". Audience: {audience}
+Product: {what}. Price {price}, {shipping}.
+The video opens with REAL stock footage, then cuts to real clips of the product with a {pet} playing with its light.
+Clip A (first 3-4 s) shows: "{desc1}". Clip B (next 2 s) shows: "{desc2}".
+Write on-screen story text that matches EXACTLY what these clips show (never describe an action that is not in the clip), 3 lines,
+each 3-7 words, complete natural sentences a real American pet owner would write, no price, no emojis:
+  "hook" (over clip A, problem, curiosity), "turn" (over clip B, the funny or emotional moment), "solution" (when the product appears).
+Do NOT reuse or closely copy these recent hooks: {recent}
+"caption": 70-110 words, natural American English, speaks to the problem, explains how the product helps (only true facts from the
+product line above, no fake claims, no fake reviews), states the price {price} and {shipping} openly, says the link is in the bio,
+and ends with: "Comment {cta} and we'll send you the link". Then 3-5 hashtags.
+Turkish translations for the owner: "hook_tr", "turn_tr", "solution_tr", "caption_tr".
+Return ONLY JSON: {{"hook": "...", "hook_tr": "...", "turn": "...", "turn_tr": "...", "solution": "...", "solution_tr": "...",
+"caption": "...", "caption_tr": "..."}}"""
+STOCK_Q = {"problem": ["bored {q}", "{q} lying on floor", "{q} looking out window", "sad {q}", "{q} sleeping on couch",
+                       "lazy {q}", "{q} waiting"],
+           "reaction": ["{q} playing", "excited {q}", "{q} tilting head", "funny {q}", "happy {q}", "{q} jumping", "{q} zoomies"]}
+
+
+def pexels(query):
+    import requests
+    r = requests.get("https://api.pexels.com/videos/search", headers={"Authorization": E("PEXELS_API_KEY")},
+                     params={"query": query, "orientation": "portrait", "per_page": 30}, timeout=60)
+    r.raise_for_status()
+    return r.json().get("videos") or []
+
+
+def stock_pick(job, n, kind, q, rnd):
+    """Pexels'ten (ucretsiz, ticari kullanima acik) dikey gercek video secer; daha once kullanilanlari atlar."""
+    s = state()
+    used = set(s.get("stock_used", []))
+    queries = [x.format(q=q) for x in STOCK_Q[kind]]
+    rnd.shuffle(queries)
+    for qq in queries:
+        try:
+            vids = pexels(qq)
+        except Exception as e:
+            log("pexels arama hatasi:", str(e)[:150])
+            continue
+        vids = [v for v in vids if str(v.get("id")) not in used and 4 <= (v.get("duration") or 0) <= 40]
+        rnd.shuffle(vids)
+        for v in vids:
+            files = [f for f in v.get("video_files") or [] if (f.get("height") or 0) > (f.get("width") or 0) >= 700
+                     and (f.get("height") or 0) <= 2000 and str(f.get("link", "")).startswith("https")]
+            if not files:
+                continue
+            f = sorted(files, key=lambda f: abs((f.get("height") or 0) - 1920))[0]
+            raw = os.path.join(job, f"stock{n}_src.mp4")
+            download(f["link"], raw)
+            out = os.path.join(job, f"c{n}.mp4")
+            ff(["-i", raw, "-t", "12", "-vf", "scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,fps=30,format=yuv420p",
+                "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", out])
+            os.remove(raw)
+            slug = re.sub(r"[-/]+", " ", re.sub(r"^.*/video/|-?\d+/?$", "", v.get("url", ""))).strip() or qq
+            used.add(str(v["id"]))
+            s = state()
+            s["stock_used"] = sorted(used)[-500:]
+            save_state(s)
+            log(f"stok video {n}: {slug} (pexels {v['id']}, {v.get('user', {}).get('name', '')})")
+            return {"role": "hook" if kind == "problem" else "owner", "stock": v["id"], "image": slug, "query": qq,
+                    "credit": v.get("user", {}).get("name", "")}
+    raise RuntimeError(f"pexels'te uygun video bulunamadi: {q} {kind}")
+
+
 def make_plan(job, product):
     p = os.path.join(job, "plan.json")
     if os.path.exists(p):
@@ -240,7 +305,19 @@ def make_plan(job, product):
     pet = ch.get("pet", "golden retriever") if isinstance(ch, dict) else "golden retriever"
     angle = ANGLES[(k // len(chars) + k) % len(ANGLES)]
     pl = None
-    for a in range(2):
+    stock = bool(E("PEXELS_API_KEY") and CFG.get("stock"))
+    if stock:
+        rnd = random.Random(code(job))
+        q = ch.get("query", pet) if isinstance(ch, dict) else pet
+        sa, sb = stock_pick(job, 1, "problem", q, rnd), stock_pick(job, 2, "reaction", q, rnd)
+        pl = gemini("Return only JSON.", STOCK_PLAN.format(name=CFG["name"], audience=CFG.get("audience", ""), what=product["what"],
+                    price=product["price"], shipping=product.get("shipping", ""), pet=pet, desc1=sa["image"], desc2=sb["image"],
+                    recent="; ".join(h for h in recent if h) or "none", cta=CFG.get("cta_word", "PAW")), 0.8)
+        if not (pl.get("hook") and pl.get("caption")):
+            raise RuntimeError("stok plan eksik: " + json.dumps(pl)[:300])
+        pl["shots"] = [sa, sb]
+        angle = f"stok: {sa['image']} / {sb['image']}"
+    for a in range(0 if stock else 2):
         pl = gemini("Return only JSON.", PLAN.format(name=CFG["name"], audience=CFG.get("audience", ""), what=product["what"],
                     price=product["price"], shipping=product.get("shipping", ""), problem=product.get("problem", ""),
                     character=character, pet_rule=CFG.get("pet_rule", ""), angle=angle, recent="; ".join(h for h in recent if h) or "none",
@@ -248,7 +325,7 @@ def make_plan(job, product):
         if len(pl.get("shots", [])) >= 3 and pl.get("hook") and pl.get("caption"):
             break
         log(f"plan eksik ({a + 1}/2): {json.dumps(pl)[:200]}")
-    if len(pl.get("shots", [])) < 3:
+    if len(pl.get("shots", [])) < (2 if stock else 3):
         raise RuntimeError("plan eksik geldi: " + json.dumps(pl)[:300])
     nh, ntr, ok = fix_hook(pl["hook"])
     if nh:
@@ -636,6 +713,8 @@ def render(job, pl, product):
     info, anchor = {}, None
     order = sorted(range(1, len(pl["shots"]) + 1), key=lambda i: pl["shots"][i - 1].get("role") != "owner")
     for i in order:  # once sahip+hayvan karesi (referans), digerleri onunla ayni kisi/oda
+        if pl["shots"][i - 1].get("stock"):
+            continue
         if pl["shots"][i - 1].get("photo"):
             product_frame(pl["shots"][i - 1]["photo"], os.path.join(job, f"s{i}.jpg"), pl["shots"][i - 1].get("nodog", False))
             continue
@@ -643,6 +722,15 @@ def render(job, pl, product):
         if anchor is None and pl["shots"][i - 1].get("role") == "owner":
             anchor = img
     for i, shot in enumerate(pl["shots"], 1):
+        if shot.get("stock"):
+            rec = jload(os.path.join(job, "clips.json"), {}) or {}
+            if str(i) not in rec:
+                qi = inspect(os.path.join(job, f"c{i}.mp4"), shot["image"], os.path.join(job, f"c{i}_qc"))
+                rec[str(i)] = {"wins": windows(qi["good"], n=3), "notes": qi["notes"][:12], "stock": True}
+                log(f"stok klip {i}: {sum(qi['good'])}/{qi['n']} kare temiz, pencere {rec[str(i)]['wins']}")
+                jsave(os.path.join(job, "clips.json"), rec)
+            info[str(i)] = rec[str(i)]
+            continue
         info[str(i)] = scene_clip(job, i, shot, os.path.join(job, f"s{i}.jpg"))
     reals = []  # dusuk kaliteli kopeksiz tedarikci videosu artik kullanilmiyor; urun gercek fotograftan uretilen kliplerle gosteriliyor
     for rnd_fix in range(4):
