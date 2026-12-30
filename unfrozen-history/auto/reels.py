@@ -365,9 +365,11 @@ def wiro_clip(img, prompt, out):
     try:
         cost = motion.wait(str(tid), out)
     except RuntimeError as e:
-        os.remove(tf)  # bitmis ama video vermemis is: numara silinir, sonraki denemede yeni is acilir
+        if os.path.exists(tf):
+            os.remove(tf)  # bitmis ama video vermemis is: numara silinir, sonraki denemede yeni is acilir
         raise RuntimeError(f"klip cikmadi, yeniden denenecek: {str(e)[:150]}")
-    os.remove(tf)
+    if os.path.exists(tf):
+        os.remove(tf)
     return cost
 
 
@@ -878,7 +880,22 @@ def try_post():
 
 
 # ---------------------------------------------------------------- uretim
+_PLOCK = None
+
+
+def produce_lock():
+    """Ayni anda tek uretim: cron ile elle 'make' ayni isi birlikte yapmasin (cift ucret / silinen dosya)."""
+    global _PLOCK
+    f = open("/tmp/reels-produce.lock", "a")
+    try:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        raise RuntimeError("baska bir uretim zaten calisiyor (sunucu kendi basladi); bitince Telegram'a gelecek")
+    _PLOCK = f
+
+
 def produce(product_id=None):
+    produce_lock()
     prods = list(CFG.get("products", []))
     if product_id:
         prods = [p for p in prods if p["id"] == product_id]
