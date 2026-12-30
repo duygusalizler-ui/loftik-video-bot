@@ -47,13 +47,15 @@ if [ ! -f .env ]; then cp env.example .env; fi
 chown $U:$U .env; chmod 600 .env
 
 echo "== zamanlama (fabrika her 30 dakikada bir bakar: kanal gunu + saat 07:00 -> uretim, 22:00 -> yayin)"
-CUR="$(crontab -u $U -l 2>/dev/null | grep -v 'unfrozen-history/auto/run.sh' | grep -v 'factory.py comments' || true)"
+CUR="$(crontab -u $U -l 2>/dev/null | grep -v 'unfrozen-history/auto/run.sh' | grep -v 'factory.py comments' | grep -v 'reels.py tick' || true)"
 COM="*/15 * * * * cd $AUTO && /usr/bin/flock -n /tmp/unfrozen-comments.lock ./venv/bin/python factory.py comments >> $HOME_U/unfrozen-data/logs/comments.log 2>&1"
-printf '%s\n%s\n%s\n' "$CUR" "*/30 * * * * $AUTO/run.sh" "$COM" | sed '/^$/d' | crontab -u $U -
+REE="*/10 * * * * cd $AUTO && /usr/bin/flock -n /tmp/reels-post.lock nice -n 19 ./venv/bin/python reels.py tick >> $HOME_U/unfrozen-data/logs/reels.log 2>&1"
+printf '%s\n%s\n%s\n%s\n' "$CUR" "*/30 * * * * $AUTO/run.sh" "$COM" "$REE" | sed '/^$/d' | crontab -u $U -
 
 echo
 echo "KURULUM TAMAM."
 echo "Simdi anahtarlari yaz:   nano $AUTO/.env"
 echo "YouTube izni (kanal basina): cd $AUTO && sudo -u $U ./venv/bin/python get_token.py unfrozen"
 echo "Fabrika durumu:          cd $AUTO && sudo -u $U ./venv/bin/python factory.py status"
+echo "PawPrint Reels durumu:   cd $AUTO && sudo -u $U ./venv/bin/python reels.py status"
 echo "Log:                     tail -40 $HOME_U/unfrozen-data/logs/\$(date +%Y%m).log"

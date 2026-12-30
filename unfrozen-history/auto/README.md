@@ -35,3 +35,11 @@ Komutlar (sunucuda, `cd /home/unfrozen/app/unfrozen-history/auto` içinde):
    İstersen: `style_rules` (senaryo tarzı), `image_style` (çizim tarzı), `period_hint`, `end_tagline`, `cta_text`.
 2. Konu listesi: `topics-<kod>.json` (her konuya `facts` = doğrulanmış bilgi listesi; yoksa Wikipedia'dan çıkarılır).
 3. `.env`: `<KOD>_YT_REFRESH_TOKEN` (get_token.py <kod>), `<KOD>_FB_PAGE_ID`, `<KOD>_FB_PAGE_TOKEN`.
+
+## PawPrint Reels (reels.py)
+Magaza urunleri icin 12-15 sn dikey Reels: 2 AI sahne (problem + tepki, urun yok, Wiro Kling) + urunun gercek fotograflari + kanca yazisi
++ "Comment PAW for the link" + hafif muzik. Video Telegram'a gelir: `ok <kod>` -> siradaki slotta (12:30 / 16:30 / 20:30 ABD Dogu) Instagram ve
+Facebook'a paylasilir, `iptal <kod>` -> paylasilmaz. Gunde en fazla 3 paylasim, kuyrukta 6 hazir video, gunluk Wiro limiti $2.5.
+Ayarlar: `reels/pawprint.json` (urunler, fotograflar, karakterler, slotlar). Anahtarlar `.env`: PAWPRINT_FB_PAGE_ID, PAWPRINT_FB_PAGE_TOKEN,
+PAWPRINT_IG_USER_ID. Cron her 10 dk `reels.py tick` calistirir; YouTube uretimi suruyorsa reel uretimi bekler.
+Komutlar: `reels.py status | make | approve <kod> | reject <kod> | post <kod> | whoami | probe`
