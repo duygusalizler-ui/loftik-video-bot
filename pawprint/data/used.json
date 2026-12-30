@@ -236,10 +236,11 @@
     41691000,
     6318311,
     34929151,
-    41691002
+    41691002,
+    32192846,
+    38550302
   ],
   "themes": [
-    "paws",
     "puppy_to_senior",
     "walks",
     "owner_love",
@@ -258,7 +259,8 @@
     "everyday_moments",
     "senior_dog",
     "paws",
-    "puppy_to_senior"
+    "puppy_to_senior",
+    "walks"
   ],
   "runs": [
     {
@@ -1216,6 +1218,14 @@
       "stock": [
         "https://www.pexels.com/video/adorable-sleeping-puppies-relaxing-indoors-34929151/",
         "https://www.pexels.com/video/golden-retrievers-celebrate-birthday-with-cake-41691002/"
+      ]
+    },
+    {
+      "at": "20261230_212933",
+      "theme": "walks",
+      "stock": [
+        "https://www.pexels.com/video/golden-sunset-over-rural-field-landscape-32192846/",
+        "https://www.pexels.com/video/woman-and-dog-in-lush-green-field-under-cloudy-sky-38550302/"
       ]
     }
   ]
