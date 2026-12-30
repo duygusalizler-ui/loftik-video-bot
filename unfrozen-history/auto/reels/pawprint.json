@@ -1,7 +1,7 @@
 {
  "id": "pawprint",
  "name": "PawPrint Globe",
- "enabled": true,
+ "enabled": false,
  "data_dir": "~/factory-data/pawprint",
  "tz": "America/New_York",
  "slots": [
@@ -44,6 +44,20 @@
    ],
    "real_videos": [
     "https://video-cf.cjdropshipping.com/70a30100034971f281a4e7f6d74b0102/aa81c0cf0377495e9bbdf612f5aefe8b-f608dec24d91792f82e1212bb5cb905b-ld.mp4"
+   ],
+   "product_shots": [
+    {
+     "photo": "https://oss-cf.cjdropshipping.com/product/2026/12/03/10/92db7704-0288-4231-8cd2-4615269cd5b4_water.jpeg",
+     "motion": "The golden retriever in the background lowers its nose and walks slowly forward toward the glowing light squirrels on the carpet, sniffs one and gently taps a glowing ring with its front paw, tail wagging. The light squirrels and rings drift slowly across the carpet. Static camera with a very slow push-in"
+    },
+    {
+     "photo": "https://oss-cf.cjdropshipping.com/product/2026/12/03/10/67a1d12c-c431-460f-98e8-06992c78a6ba_water.jpeg",
+     "motion": "The golden retriever's head follows a glowing light squirrel drifting across the carpet, then it crouches playfully with its front legs down and its tail wagging. The light shapes drift slowly. Static camera"
+    },
+    {
+     "photo": "https://oss-cf.cjdropshipping.com/product/2026/12/03/10/a4b2df7b-6fd7-401e-a5da-9230f4eb01e0_water.jpeg",
+     "motion": "Very slow camera push-in toward the glowing projector in the foreground while the light squirrels and rings drift slowly across the carpet; in the background the golden retriever sniffs the floor and wags its tail"
+    }
    ]
   }
  ],
