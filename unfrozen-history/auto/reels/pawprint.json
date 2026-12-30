@@ -20,11 +20,31 @@
  "cta_word": "PAW",
  "audience": "US dog and cat owners aged 35-65: empty nesters, retirees, busy working pet moms, people buying gifts for pet lovers. They have money to spend and treat their pets like family.",
  "characters": [
-  "Grandma June, a warm grandmother in her 70s with short white curly hair and a pink cardigan, and her old tan chihuahua",
-  "a retired dad in his 60s with gray hair and a flannel shirt, and his lazy golden retriever",
-  "a busy working mom in her late 30s in a cozy apartment, and her energetic young corgi",
-  "an empty-nester couple in their late 50s in a suburban living room, and their fluffy orange cat",
-  "a young woman in her late 20s buying a gift for her mom, with her mom's beagle"
+  {
+   "desc": "Grandma June, a warm grandmother in her 70s with short white curly hair and a teal cardigan, and her little old tan chihuahua",
+   "pet": "little tan chihuahua",
+   "query": "chihuahua"
+  },
+  {
+   "desc": "a retired dad in his 60s with gray hair and a red flannel shirt, and his big fluffy golden retriever",
+   "pet": "golden retriever",
+   "query": "golden retriever"
+  },
+  {
+   "desc": "a busy working mom in her late 30s with brown shoulder-length hair and a gray sweater, and her energetic young corgi",
+   "pet": "corgi",
+   "query": "corgi"
+  },
+  {
+   "desc": "an empty-nester couple in their late 50s in a cozy suburban living room, and their fluffy orange tabby cat",
+   "pet": "fluffy orange tabby cat",
+   "query": "orange cat"
+  },
+  {
+   "desc": "a young woman in her late 20s visiting her mom, with her mom's big fluffy golden retriever",
+   "pet": "golden retriever",
+   "query": "golden retriever"
+  }
  ],
  "products": [
   {
@@ -44,11 +64,27 @@
    ],
    "real_videos": [
     "https://video-cf.cjdropshipping.com/70a30100034971f281a4e7f6d74b0102/aa81c0cf0377495e9bbdf612f5aefe8b-f608dec24d91792f82e1212bb5cb905b-ld.mp4"
+   ],
+   "product_shots": [
+    {
+     "photo": "https://oss-cf.cjdropshipping.com/product/2026/12/03/10/92db7704-0288-4231-8cd2-4615269cd5b4_water.jpeg",
+     "motion": "The golden retriever in the background lowers its nose and walks slowly forward toward the flat glowing blue light squirrel shapes projected on the carpet on the carpet, sniffs one and gently taps a glowing ring with its front paw, tail wagging. The light squirrels and rings drift slowly across the carpet. Static camera with a very slow push-in. The projected light shapes stay flat glowing light outlines on the carpet, never real animals"
+    },
+    {
+     "photo": "https://oss-cf.cjdropshipping.com/product/2026/12/03/10/67a1d12c-c431-460f-98e8-06992c78a6ba_water.jpeg",
+     "motion": "The golden retriever's head follows a flat glowing light squirrel shape projected on the carpet drifting across the carpet, then it crouches playfully with its front legs down and its tail wagging. The light shapes drift slowly. Static camera. The projected light shapes stay flat glowing light outlines on the carpet, never real animals"
+    },
+    {
+     "photo": "https://oss-cf.cjdropshipping.com/product/2026/12/03/10/a4b2df7b-6fd7-401e-a5da-9230f4eb01e0_water.jpeg",
+     "motion": "Very slow camera push-in toward the glowing projector in the foreground while the light squirrels and rings drift slowly across the carpet; in the background the golden retriever sniffs the floor and wags its tail. The projected light shapes stay flat glowing light outlines on the carpet, never real animals"
+    }
    ]
   }
  ],
  "motion": {
   "model": "klingai/kling-v2-5-turbo",
   "mode": "std"
- }
+ },
+ "pet_rule": "Exactly ONE pet in every shot: the character's own pet named above, always the same animal. Never a second animal, never another breed or species.",
+ "stock": true
 }
