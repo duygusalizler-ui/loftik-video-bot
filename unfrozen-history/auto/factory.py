@@ -71,8 +71,20 @@ def week_count(c):
                and not os.path.exists(os.path.join(c["_data"], "jobs", h.get("job", "-"), "hidden.json")))
 
 
-def run(c, args=()):
+def open_jobs(c):
+    return [j for j in jobs(c) if not os.path.exists(os.path.join(j, "DONE")) and not os.path.exists(os.path.join(j, "READY"))]
+
+
+def is_slot(j):
+    """Yayin gunu isi (yeni uretim ya da yayina verilmis yedek): yedek uretiminden once gelir."""
+    p = plan(j)
+    return not p.get("buffer") or p.get("released")
+
+
+def run(c, args=(), job=None):
     env = dict(os.environ, CHANNEL=c["id"], UF_DATA=c["_data"])
+    if job:
+        env["UF_JOB"] = job
     os.makedirs(c["_data"], exist_ok=True)
     log(f"{c['name']}: uretim adimi calisiyor")
     r = subprocess.run([sys.executable, os.path.join(ROOT, "pipeline.py"), "--force", *args], env=env, cwd=ROOT)
@@ -119,11 +131,11 @@ def tick():
     chs = channels()
     for c in chs:
         cleanup(c)
-    # 1) yarim kalan is varsa once onu ilerlet (tek is)
+    # 1) yarim kalan yayin gunu isi varsa once onu ilerlet (tek is)
     for c in chs:
-        j = open_job(c)
+        j = next((x for x in open_jobs(c) if is_slot(x)), None)
         if j:
-            return run(c)
+            return run(c, job=j)
     # 2) bugun sirasi gelen kanal var mi
     for c in chs:
         tz = ZoneInfo(c.get("tz") or "Europe/Istanbul")
@@ -140,11 +152,16 @@ def tick():
             log(f"{c['name']}: bu haftanin sinirina ulasildi"); continue
         r = ready_job(c)
         if r:
-            release(c, r, now)
+            release(c, r, now); j = r
         else:
-            new_job(c, now)
-        return run(c)  # gunde tek kanal
-    # 3) yedek: her kanalin hazirda bekleyen 1 videosu olsun (sadece 07:00-12:00 arasi baslar)
+            j = new_job(c, now)
+        return run(c, job=j)  # gunde tek kanal
+    # 3) yarim kalan yedek isi ilerlet (yayin gunu isleri yukarida once geldi: yedek bir kanalin yayinini geciktirmez)
+    for c in chs:
+        j = next(iter(open_jobs(c)), None)
+        if j:
+            return run(c, job=j)
+    # 4) yedek: her kanalin hazirda bekleyen 1 videosu olsun (sadece 07:00-12:00 arasi baslar)
     for c in chs:
         if int(c.get("buffer", 1)) < 1 or ready_job(c) or open_job(c):
             continue
@@ -153,8 +170,7 @@ def tick():
         sh, sm = map(int, c.get("start", "07:00").split(":"))
         if not (now.replace(hour=sh, minute=sm, second=0, microsecond=0) <= now < now.replace(hour=12, minute=0, second=0, microsecond=0)):
             continue
-        new_job(c, now, buffer=True)
-        return run(c)
+        return run(c, job=new_job(c, now, buffer=True))
     log("bekleyen is yok")
     return 0
 
