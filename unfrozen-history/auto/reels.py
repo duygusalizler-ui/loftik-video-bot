@@ -132,11 +132,12 @@ NEG = ("text, letters, logo, watermark, extra legs, extra paws, extra tail, merg
        "fast motion, running, jumping, camera shake, glowing lights, light pattern, projector, cartoon, slow start")
 ASK_GRID_P = """This picture is a 2x2 grid of 4 consecutive frames from a short video, 0.25 seconds apart, numbered
 1 = top-left, 2 = top-right, 3 = bottom-left, 4 = bottom-right. It shows a puppy-shaped toy projector on a white base in the foreground
-projecting glowing rings and light squirrels on a carpet, and a golden retriever. The glowing light shapes are intended.
+projecting glowing rings and light squirrels on a carpet, and a pet. The glowing light shapes are intended.
 Check EVERY frame carefully, like a strict video editor, for CLEAR defects a viewer would notice:
-- "anatomy": the dog with extra, missing, merged or melting legs, paws, tails, heads, eyes or ears; a deformed face
-- "morph": the projector changing shape, size or color, growing extra parts or melting; the dog changing breed or size; objects
-  appearing or melting
+- "anatomy": the pet with extra, missing, merged or melting legs, paws, tails, heads, eyes or ears; a deformed face
+- "morph": the projector changing shape, size or color, growing extra parts or melting; the pet changing breed, species or size;
+  objects appearing or melting
+- "duplicate": two pets or two copies of the same animal
 - "text": readable text, letters, logos or watermarks
 - "glitch": smeared, warped, doubled or broken areas
 Ignore motion blur and the light shapes moving. Return ONLY JSON:
@@ -234,7 +235,9 @@ def make_plan(job, product):
     s["rot"] = k + 1
     save_state(s)
     chars = CFG.get("characters") or ["a pet owner and their dog"]
-    character = chars[k % len(chars)]
+    ch = chars[k % len(chars)]
+    character = ch["desc"] if isinstance(ch, dict) else ch
+    pet = ch.get("pet", "golden retriever") if isinstance(ch, dict) else "golden retriever"
     angle = ANGLES[(k // len(chars) + k) % len(ANGLES)]
     pl = None
     for a in range(2):
@@ -267,9 +270,21 @@ def make_plan(job, product):
     pick = [ps[(k + n) % len(ps)] for n in (0, 1)]
     if pick[0] is pick[1]:
         pick[1] = ps[(k + 2) % len(ps)]
+    golden = "golden" in pet.lower()
+    pet_moves = ["The {pet} walks into the frame from the left side, sniffs a flat glowing light squirrel shape on the carpet and "
+                 "gently pats it with its front paw",
+                 "The {pet} trots in from the right side, crouches playfully with its front legs down and its tail up, watching the "
+                 "flat glowing light shapes drift across the carpet",
+                 "The {pet} steps in from the left, follows a drifting flat glowing light shape with its head and pounces softly "
+                 "onto it with both front paws"]
     for n, sh in enumerate(pick, 1):
-        pl["shots"].append({"role": f"product{n}", "photo": sh["photo"], "motion": sh["motion"],
-                            "image": "real product photo: puppy-shaped projector with glowing light shapes and a golden retriever"})
+        if golden:
+            mv = sh["motion"]
+        else:
+            mv = (pet_moves[(k + n) % len(pet_moves)].format(pet=pet) + ". The light squirrels and rings drift slowly across the "
+                  "carpet and stay flat glowing light outlines, never real animals. Static camera")
+        pl["shots"].append({"role": f"product{n}", "photo": sh["photo"], "motion": mv, "nodog": not golden, "pet": pet,
+                            "image": f"real product photo: puppy-shaped projector with glowing light shapes and a {pet}"})
     pl.update(product=product["id"], character=character, created=time.time())
     jsave(p, pl)
     log(f"reel plan: {pl['hook']} ({angle})")
@@ -307,13 +322,15 @@ def cf_image(prompt, out, ref=None, seed=None):
     raise RuntimeError("cloudflare gorsel hatasi: " + last)
 
 
-def product_frame(url, out):
-    """Gercek urun fotografi -> dikey ilk kare (kare fotografin ortasi; urun ortada altta, kose filigrani disarida kalir)."""
+def product_frame(url, out, nodog=False):
+    """Gercek urun fotografi -> dikey ilk kare (kare fotografin ortasi; urun ortada altta, kose filigrani disarida kalir).
+    nodog: fotograftaki golden ustte kalir; alt %70 kirpilir, boylece hikayenin hayvani klipte kendisi girer."""
     if os.path.exists(out):
         return out
     raw = out + ".src"
     download(url, raw)
-    ff(["-i", raw, "-vf", "crop=ih*9/16:ih:(iw-ih*9/16)/2:0,scale=720:1280:flags=lanczos", "-q:v", "2", out])
+    crop = ("crop=ih*0.71*9/16:ih*0.71:(iw-ih*0.71*9/16)/2:ih*0.29" if nodog else "crop=ih*9/16:ih:(iw-ih*9/16)/2:0")
+    ff(["-i", raw, "-vf", f"{crop},scale=720:1280:flags=lanczos", "-q:v", "2", out])
     os.remove(raw)
     return out
 
@@ -620,7 +637,7 @@ def render(job, pl, product):
     order = sorted(range(1, len(pl["shots"]) + 1), key=lambda i: pl["shots"][i - 1].get("role") != "owner")
     for i in order:  # once sahip+hayvan karesi (referans), digerleri onunla ayni kisi/oda
         if pl["shots"][i - 1].get("photo"):
-            product_frame(pl["shots"][i - 1]["photo"], os.path.join(job, f"s{i}.jpg"))
+            product_frame(pl["shots"][i - 1]["photo"], os.path.join(job, f"s{i}.jpg"), pl["shots"][i - 1].get("nodog", False))
             continue
         img = scene_image(job, i, pl["shots"][i - 1], anchor)
         if anchor is None and pl["shots"][i - 1].get("role") == "owner":
