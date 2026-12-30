@@ -854,6 +854,25 @@ def produce(product_id=None):
         raise
 
 
+def cleanup():
+    """Disk dolmasin: biten islerin ara dosyalari silinir (paylasilan/iptal/hatali: sadece plan ve final kalir;
+    hazir/onayli: final + klipler kalir, kareler ve kesitler gider)."""
+    import shutil
+    for j in jobs():
+        st = status_of(j)
+        if st == "URETIMDE":
+            continue
+        for f in glob.glob(os.path.join(j, "*")):
+            b = os.path.basename(f)
+            keep = b in ("plan.json", "meta.json", "final.mp4", "qc.json", "clips.json", "posted.json") or b.isupper()
+            if st in ("READY", "APPROVED") and (re.match(r"c\d+\.mp4$", b) or re.match(r"s\d+\.jpg$", b)):
+                keep = True
+            if st in ("POSTED", "REJECTED", "FAILED") and b == "final.mp4" and st != "POSTED":
+                keep = False
+            if not keep:
+                shutil.rmtree(f, ignore_errors=True) if os.path.isdir(f) else os.remove(f)
+
+
 def queue_size():
     return sum(1 for j in jobs() if status_of(j) in ("READY", "APPROVED"))
 
@@ -874,6 +893,10 @@ def tick():
         return
     read_approvals()
     try_post()
+    try:
+        cleanup()
+    except Exception as e:
+        log("temizlik atlandi:", str(e)[:120])
     if queue_size() >= int(CFG.get("queue_target", 6)) or spent_today() >= float(CFG.get("daily_budget_usd", 2.5)):
         return
     lk = main_lock()
