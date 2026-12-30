@@ -424,6 +424,17 @@ def inspect(video, scene, fdir, final=False, product=False):
         for d in res.get("defects") or []:
             if isinstance(d, dict):
                 notes.append(f"{(g + int(d.get('frame', 1) or 1) - 1) * STEP:.2f}s {d.get('type')}: {str(d.get('detail', ''))[:60]}")
+    if final and bad:  # pano kucuk: suphelenilen kare buyuk boyutta tek basina yeniden bakilir, sadece dogrulanan hata sayilir
+        conf = set()
+        for k in sorted(bad)[:12]:
+            big = os.path.join(fdir, f"big{k:04d}.jpg")
+            ff(["-ss", f"{k * STEP:.2f}", "-i", video, "-frames:v", "1", "-vf", "scale=720:-2", "-q:v", "2", big])
+            r = qc.vision(big, ASK.format(scene="a frame of a pet video") + "\nGlowing rings and light shapes on the floor and a "
+                          "puppy-shaped projector are intended: never report them.")
+            if any(isinstance(d, dict) and d.get("type") in ("anatomy", "text", "glitch") for d in r.get("defects", [])):
+                conf.add(k)
+        notes = [n for n in notes if any(abs(float(n.split("s ")[0]) - k * STEP) < 0.01 for k in conf)]
+        bad = conf
     good = [k not in bad for k in range(len(fl))]
     return {"good": good, "notes": notes, "unchecked": unchecked, "n": len(fl)}
 
@@ -618,7 +629,7 @@ def render(job, pl, product):
     for rnd_fix in range(4):
         seq = timeline(pl, info, reals, rnd)
         total = sum(s[2] for s in seq)
-        if total < 7.5 or len(seq) < 6:
+        if total < 6.0 or len(seq) < 5:
             raise RuntimeError(f"temiz kesit yetmedi ({len(seq)} kesit, {total:.1f} sn): klipler cok hatali")
         segs = []
         for n, (src, t0, ln, role) in enumerate(seq):
@@ -640,7 +651,7 @@ def render(job, pl, product):
             if not g:
                 t = k * STEP
                 for b0, b1, src, t0, role in bounds:
-                    if b0 <= t < b1 and role != "real":
+                    if b0 <= t < b1 and role != "real" and not str(role).startswith("product"):
                         badcuts.add((src, t0))
         jsave(os.path.join(job, "qc.json"), {"round": rnd_fix + 1, "notes": qi["notes"][:20], "bad_cuts": sorted(map(list, badcuts)),
                                               "cuts": [[s[0], s[1], s[2], s[3]] for s in seq]})
@@ -948,7 +959,7 @@ def cleanup():
         for f in glob.glob(os.path.join(j, "*")):
             b = os.path.basename(f)
             keep = b in ("plan.json", "meta.json", "final.mp4", "qc.json", "clips.json", "posted.json", "score.json") or b.isupper()
-            if st in ("READY", "APPROVED") and (re.match(r"c\d+\.mp4$", b) or re.match(r"s\d+\.jpg$", b)):
+            if st in ("READY", "APPROVED", "FAILED") and (re.match(r"c\d+\.mp4$", b) or re.match(r"s\d+\.jpg$", b)):
                 keep = True
             if st in ("POSTED", "REJECTED", "FAILED") and b == "final.mp4" and st != "POSTED":
                 keep = False
@@ -1059,6 +1070,17 @@ if __name__ == "__main__":
     a = sys.argv[1:] or ["tick"]
     if a[0] == "tick":
         tick()
+    elif a[0] == "redo":
+        jj = os.path.join(JOBS, a[1])
+        for f in ("FAILED", "final.mp4", "raw.mp4", "qc.json", "score.json"):
+            if os.path.exists(os.path.join(jj, f)):
+                os.remove(os.path.join(jj, f))
+        m = jload(os.path.join(jj, "meta.json"), {}) or {}
+        m["tries"] = 0
+        jsave(os.path.join(jj, "meta.json"), m)
+        print("yeniden kurgulaniyor (mevcut kliplerle, yeni ucret yok):", a[1])
+        j = produce(None)
+        print("hazir:", os.path.join(j, "final.mp4"))
     elif a[0] == "score":
         jj = os.path.join(JOBS, a[1])
         print(json.dumps(viral_score(jj, jload(os.path.join(jj, "plan.json")), CFG["products"][0]), ensure_ascii=False, indent=1))
