@@ -1,6 +1,7 @@
 """Hazir olan (yedek) videonun kare tablolarini Telegram'a gonderir: her 3 saniyeden bir kare, ustunde dakika:saniye.
 Sorun yoksa bir sey yapmaya gerek yok, video kanalin gununde kendisi yayina girer. Pipeline video hazir olunca otomatik cagirir.
 Kullanim: CHANNEL=<kanal> python review.py <is_klasoru>     (elle tekrar gonder)
+          CHANNEL=<kanal> python review.py <is_klasoru> 2:36 16:54 ...   (sadece o anlarin buyuk kareleri)
           python review.py test                          (Telegram ayarli mi, deneme mesaji)"""
 import datetime as dt, glob, json, os, subprocess, sys
 from zoneinfo import ZoneInfo
@@ -45,11 +46,41 @@ def sheets(job):
     return sorted(glob.glob(os.path.join(out, "s_*.jpg")))
 
 
-def send(job):
+def zoom(job, times):
+    """Verilen anlarin buyuk kareleri (2x2 tablo, her kare 960 px): tek tek kontrol icin."""
+    video = os.path.join(job, "final.mp4")
+    out = os.path.join(job, "review"); os.makedirs(out, exist_ok=True)
+    for f in glob.glob(os.path.join(out, "z_*.jpg")):
+        os.remove(f)
+    frames = []
+    for n, t in enumerate(times):
+        sec = 0.0
+        for part in t.split(":"):
+            sec = sec * 60 + float(part)
+        f = os.path.join(out, f"z_{n:03d}.jpg")
+        lbl = t.replace(":", "\\:")
+        subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", f"{sec + 0.5:.2f}", "-i", video, "-frames:v", "1", "-vf",
+                        "scale=960:-1,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='" + lbl +
+                        "':x=10:y=10:fontsize=36:fontcolor=yellow:box=1:boxcolor=black@0.6", "-q:v", "3", f], check=True)
+        frames.append(f)
+    sheets_out = []
+    for k in range(0, len(frames), 4):
+        part = frames[k:k + 4]
+        o = os.path.join(out, f"z_sheet_{k // 4:02d}.jpg")
+        ins = sum((["-i", p] for p in part), [])
+        while len(part) < 4:  # eksik kareyi siyahla doldur
+            ins += ["-f", "lavfi", "-i", "color=black:s=960x540:d=1"]; part = part + ["x"]
+        subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", *ins, "-filter_complex",
+                        "[0][1][2][3]xstack=inputs=4:layout=0_0|w0_0|0_h0|w0_h0", "-frames:v", "1", "-q:v", "3", o], check=True)
+        sheets_out.append(o)
+    return sheets_out
+
+
+def send(job, times=None):
     if not ready():
         log("telegram ayarli degil, inceleme tablolari gonderilmedi"); return False
     story = jload(os.path.join(job, "story.json"), {}) or {}
-    files = sheets(job)
+    files = zoom(job, times) if times else sheets(job)
     cap = (f"🎬 {CH.get('name')} — yeni video hazır\n«{story.get('title', '')}»\n"
            f"Yayın: {next_slot()} (otomatik)\n\nKareleri kontrol et. Sorun yoksa bir şey yapma.\n"
            f"Hata görürsen dakikasını Claude'a yaz. İş: {os.path.basename(job)}")
@@ -64,11 +95,17 @@ def send(job):
         for k, p in enumerate(part):
             key = f"f{k}"
             fh[key] = open(p, "rb")
-            m = {"type": "photo", "media": f"attach://{key}"}
+            m = {"type": "document", "media": f"attach://{key}"}  # dosya olarak: Telegram kucultmez, kareler net kalir
             if cap and n == 0 and k == 0:
                 m["caption"] = cap[:1024]
             media.append(m)
         try:
+            api("sendMediaGroup", {"chat_id": E("TELEGRAM_CHAT_ID"), "media": json.dumps(media)}, fh)
+        except RuntimeError:  # bazi istemciler belge albumunu reddederse eski usul foto
+            for m in media:
+                m["type"] = "photo"
+            for f in fh.values():
+                f.seek(0)
             api("sendMediaGroup", {"chat_id": E("TELEGRAM_CHAT_ID"), "media": json.dumps(media)}, fh)
         finally:
             for f in fh.values():
@@ -86,4 +123,4 @@ if __name__ == "__main__":
         else:
             print("Telegram ayarli degil")
     else:
-        send(sys.argv[1].rstrip("/"))
+        send(sys.argv[1].rstrip("/"), sys.argv[2:] or None)
