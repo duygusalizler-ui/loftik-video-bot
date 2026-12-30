@@ -20,11 +20,11 @@
  "cta_word": "PAW",
  "audience": "US dog and cat owners aged 35-65: empty nesters, retirees, busy working pet moms, people buying gifts for pet lovers. They have money to spend and treat their pets like family.",
  "characters": [
-  "Grandma June, a warm grandmother in her 70s with short white curly hair and a pink cardigan, and her old tan chihuahua",
-  "a retired dad in his 60s with gray hair and a flannel shirt, and his lazy golden retriever",
-  "a busy working mom in her late 30s in a cozy apartment, and her energetic young corgi",
-  "an empty-nester couple in their late 50s in a suburban living room, and their fluffy orange cat",
-  "a young woman in her late 20s buying a gift for her mom, with her mom's beagle"
+  "Grandma June, a warm grandmother in her 70s with short white curly hair and a teal cardigan, and her big fluffy golden retriever",
+  "a retired dad in his 60s with gray hair and a red flannel shirt, and his big fluffy golden retriever",
+  "a busy working mom in her late 30s with brown shoulder-length hair and a gray sweater, and her big fluffy golden retriever",
+  "an empty-nester couple in their late 50s in a cozy suburban living room, and their big fluffy golden retriever",
+  "a young woman in her late 20s visiting her mom, with her mom's big fluffy golden retriever"
  ],
  "products": [
   {
@@ -64,5 +64,6 @@
  "motion": {
   "model": "klingai/kling-v2-5-turbo",
   "mode": "std"
- }
+ },
+ "pet_rule": "The pet is ALWAYS one big fluffy golden retriever (the same dog that appears in the product clips). Never a cat, never another breed, never two animals."
 }

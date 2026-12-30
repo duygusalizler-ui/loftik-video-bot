@@ -53,6 +53,7 @@ viral pet video) for the pet store "{name}". Audience: {audience}
 Product (never drawn by AI; real footage of its moving light is cut in later): {what}. Price {price}, {shipping}.
 Problem it solves: {problem}
 Character for this video: {character}
+Pet rule: {pet_rule}
 Angle to use: {angle}
 
 Write 3 AI shots of ONE continuous little story: the SAME person, the SAME pet, the SAME room, the same day. After them the editor cuts
@@ -120,6 +121,7 @@ ASK_GRID = """This picture is a 2x2 grid of 4 consecutive frames from a short AI
 Check EVERY frame carefully, like a strict video editor, for CLEAR defects that a viewer would notice:
 - "anatomy": extra, missing, merged or melting legs, paws, tails, heads, eyes, ears, hands or fingers; a face that is deformed or morphing
 - "morph": a person or animal changing shape, size, breed, color or identity between frames; objects appearing or melting
+- "duplicate": two copies of the same animal or person, or a second animal appearing that should not be there
 - "text": readable text, letters, logos or watermarks
 - "glitch": smeared, warped, doubled, blurry-smudged or broken areas
 - "product": a projector, gadget or glowing light pattern
@@ -238,7 +240,7 @@ def make_plan(job, product):
     for a in range(2):
         pl = gemini("Return only JSON.", PLAN.format(name=CFG["name"], audience=CFG.get("audience", ""), what=product["what"],
                     price=product["price"], shipping=product.get("shipping", ""), problem=product.get("problem", ""),
-                    character=character, angle=angle, recent="; ".join(h for h in recent if h) or "none",
+                    character=character, pet_rule=CFG.get("pet_rule", ""), angle=angle, recent="; ".join(h for h in recent if h) or "none",
                     cta=CFG.get("cta_word", "PAW")), 0.9)
         if len(pl.get("shots", [])) >= 3 and pl.get("hook") and pl.get("caption"):
             break
