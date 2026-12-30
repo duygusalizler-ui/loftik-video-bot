@@ -26,6 +26,15 @@ def main():
     for f in glob.glob(os.path.join(old, "img", "*")):
         if os.path.isfile(f) and not f.endswith("_d.png"):
             shutil.copy(f, os.path.join(new, "img"))
+    # eski isin dosyalari silinmisse (disk temizligi) ya da eski sistemle klipsiz yapildiysa: klip ve arsiv adimlari bastan calissin
+    have = set(os.listdir(os.path.join(new, "img")))
+    m = jload(os.path.join(new, "motion.json"), {}) or {}
+    if not m.get("clips") or any(v.get("ok") and k[:-4] + ".mp4" not in have for k, v in m.get("clips", {}).items()):
+        if os.path.exists(os.path.join(new, "motion.json")):
+            os.remove(os.path.join(new, "motion.json")); print("klipler yeniden uretilecek")
+    a = jload(os.path.join(new, "archival.json"), {}) or {}
+    if a and not any(f.endswith("_a.jpg") for f in have):
+        os.remove(os.path.join(new, "archival.json")); print("arsiv fotolari yeniden aranacak")
     # verilen anlarda ekrandaki gorseller (eski zamanlamaya gore)
     d_old = os.path.join(old, "img")
     durs = variety.beat_durations(timing, len(story["beats"]))
