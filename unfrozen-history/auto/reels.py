@@ -1250,8 +1250,9 @@ def remind_low():
     s = state()
     if appr < 3 and ready and time.time() - float(s.get("reminded", 0)) > 6 * 3600:
         from common import telegram
-        telegram(f"🐾 {CFG['name']}: onaylı video stoğu {appr}. Onay bekleyen {ready} video var. "
-                 f"Hepsini onaylamak için: ok hepsi")
+        codes = ", ".join(code(j).split("-")[-1] for j in jobs() if status_of(j) == "READY")
+        telegram(f"🐾 {CFG['name']}: onaylı video stoğu {appr}. Onay bekleyen videolar: {codes} "
+                 f"(videoları yukarıda). Hepsini onaylamak için: ok hepsi")
         s["reminded"] = time.time()
         save_state(s)
 
