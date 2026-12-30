@@ -86,5 +86,11 @@
   "mode": "std"
  },
  "pet_rule": "Exactly ONE pet in every shot: the character's own pet named above, always the same animal. Never a second animal, never another breed or species.",
- "stock": true
+ "stock": true,
+ "library_motion": {
+  "model": "klingai/kling-v3",
+  "mode": "pro"
+ },
+ "library_budget_usd": 15,
+ "library_max_clip_usd": 2.0
 }

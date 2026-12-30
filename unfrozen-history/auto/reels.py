@@ -368,11 +368,13 @@ def build_library(n_dog=5, n_cat=3, product_id=None):
     for k, (pet, photo, mv) in enumerate(plan):
         if (pet, mv) in have:
             continue
-        if spent_today() >= float(CFG.get("daily_budget_usd", 5)):
-            log("gunluk butce doldu, kutuphane yarin tamamlanir")
+        lm = {"model": "klingai/kling-v3", "mode": "pro", **(CFG.get("library_motion") or {})}
+        lib_spent = sum(float(e.get("cost", 0)) for e in idx)
+        if lib_spent >= float(CFG.get("library_budget_usd", 15)):
+            log(f"kutuphane butcesi doldu (${lib_spent:.2f})")
             break
         name = f"{prod['id']}_{pet}{len([e for e in idx if e['pet'] == pet and e.get('product', 'pawchase') == prod['id']]) + 1:02d}"
-        img = product_frame(photo, os.path.join(LIB, name + ".jpg"), nodog=(pet == "cat"))
+        img = product_frame(photo, os.path.join(LIB, name + ".jpg"), nodog=(pet == "cat"), size="1080:1920")
         full = mv + (". The light squirrels and rings drift slowly and stay flat glowing light outlines, never real animals"
                      ". The movement starts immediately. Slow, natural, realistic movement only. Keep the projector exactly the "
                      "same shape and color, it does not move.")
@@ -380,7 +382,14 @@ def build_library(n_dog=5, n_cat=3, product_id=None):
         for a in range(2):
             out = os.path.join(LIB, f"{name}.mp4")
             try:
-                add_spent(wiro_clip(img, full, out))
+                cost = wiro_clip(img, full, out, lm["model"], lm["mode"])
+                add_spent(cost)
+                log(f"kutuphane {name}: {lm['model']} {lm['mode']} klip ucreti ${cost:.3f}")
+                if cost > float(CFG.get("library_max_clip_usd", 2.0)):
+                    log("klip ucreti beklenenden yuksek, kutuphane durduruldu (library_max_clip_usd)")
+                    idx.append({"file": "", "pet": "", "motion": "", "cost": cost, "skip": True})
+                    jsave(os.path.join(LIB, "lib.json"), idx)
+                    return idx
             except RuntimeError as e:
                 log(f"kutuphane {name}: {str(e)[:150]}")
                 continue
@@ -388,7 +397,8 @@ def build_library(n_dog=5, n_cat=3, product_id=None):
             w = windows(qi["good"], n=3)
             log(f"kutuphane {name}: {sum(qi['good'])}/{qi['n']} kare temiz, pencere {w}")
             if len(w) >= 2:
-                ok = {"file": out, "pet": pet, "photo": photo, "motion": mv, "wins": w, "used": 0, "product": prod["id"]}
+                ok = {"file": out, "pet": pet, "photo": photo, "motion": mv, "wins": w, "used": 0, "product": prod["id"],
+                      "cost": cost, "model": lm["model"] + ":" + lm["mode"]}
                 break
             os.remove(out)
         if ok:
@@ -537,7 +547,7 @@ def cf_image(prompt, out, ref=None, seed=None):
     raise RuntimeError("cloudflare gorsel hatasi: " + last)
 
 
-def product_frame(url, out, nodog=False):
+def product_frame(url, out, nodog=False, size="720:1280"):
     """Gercek urun fotografi -> dikey ilk kare (kare fotografin ortasi; urun ortada altta, kose filigrani disarida kalir).
     nodog: fotograftaki golden ustte kalir; alt %70 kirpilir, boylece hikayenin hayvani klipte kendisi girer."""
     if os.path.exists(out):
@@ -545,7 +555,7 @@ def product_frame(url, out, nodog=False):
     raw = out + ".src"
     download(url, raw)
     crop = ("crop=ih*0.71*9/16:ih*0.71:(iw-ih*0.71*9/16)/2:ih*0.29" if nodog else "crop=ih*9/16:ih:(iw-ih*9/16)/2:0")
-    ff(["-i", raw, "-vf", f"{crop},scale=720:1280:flags=lanczos", "-q:v", "2", out])
+    ff(["-i", raw, "-vf", f"{crop},scale={size}:flags=lanczos", "-q:v", "2", out])
     os.remove(raw)
     return out
 
@@ -579,14 +589,18 @@ def scene_image(job, i, shot, anchor=None):
 
 
 # ---------------------------------------------------------------- klip
-def wiro_clip(img, prompt, out):
+def wiro_clip(img, prompt, out, model=None, mode=None):
     import requests, motion
+    model, mode = model or MCFG["model"], mode or MCFG["mode"]
     tf = out + ".task"
     tid = open(tf).read().strip() if os.path.exists(tf) else None
     if not tid:
-        data = {"prompt": prompt[:2000], "negativePrompt": NEG, "duration": "5", "mode": MCFG["mode"], "ratio": "9:16"}
+        if "kling-v3" in model:  # V3: negatif alan yok, oran gorselden gelir, ses kapali
+            data = {"prompt": (prompt + " Avoid: " + NEG)[:2400], "duration": "5", "mode": mode, "sound": "off"}
+        else:
+            data = {"prompt": prompt[:2000], "negativePrompt": NEG, "duration": "5", "mode": mode, "ratio": "9:16"}
         with open(img, "rb") as f:
-            r = requests.post(f"https://api.wiro.ai/v1/Run/{MCFG['model']}", headers=motion.headers(), data=data,
+            r = requests.post(f"https://api.wiro.ai/v1/Run/{model}", headers=motion.headers(), data=data,
                               files={"inputImage": (os.path.basename(img), f, "image/jpeg")}, timeout=120)
         try:
             j = r.json()
