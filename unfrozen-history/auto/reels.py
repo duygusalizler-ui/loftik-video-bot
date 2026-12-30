@@ -1015,7 +1015,8 @@ def send_review(job, pl):
     c = code(job)
     sc = jload(os.path.join(job, "score.json"), None)
     puan = f" · puan {sc['score']}" if sc else ""
-    cap = f"🐾 {c}{puan}\nok {c}   |   iptal {c}"
+    k = c.split("-")[-1]
+    cap = f"🐾 {k}{puan}\nok {k}   |   iptal {k}"
     with open(os.path.join(job, "final.mp4"), "rb") as f:
         review.api("sendVideo", {"chat_id": E("TELEGRAM_CHAT_ID"), "caption": cap[:1024], "supports_streaming": "true"}, {"video": f})
 
@@ -1040,7 +1041,8 @@ def read_approvals():
         if not m:
             continue
         verb, target = m.groups()
-        keys = list(pending) if target in ("hepsi", "all") else [target]
+        keys = (list(pending) if target in ("hepsi", "all")
+                else [p for p in pending if p == target or p.split("-")[-1] == target])
         for k in keys:
             if k in pending:
                 touch(pending[k], "APPROVED" if verb in ("ok", "onay", "evet") else "REJECTED", str(time.time()))
