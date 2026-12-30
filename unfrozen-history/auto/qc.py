@@ -98,7 +98,7 @@ QUESTIONS = {
                "as tall as a person) or floating in the air; a map, chart or diagram with drawn lines or arrows; a chalkboard with drawings or writing?"),
 }
 if CH.get("figures"):
-    QUESTIONS["face"] = ("Does any person in this picture, even a small or distant one, have a real human face with visible eyes, nose or mouth, "
+    QUESTIONS["face"] = ("Does any person in this picture, even a small or distant one or a baby, have a real human face with visible eyes, nose or mouth, "
                          "or is any person shown without clothes (bare body)? Blank smooth faceless mannequin heads on clothed figures do NOT count.")
 
 
