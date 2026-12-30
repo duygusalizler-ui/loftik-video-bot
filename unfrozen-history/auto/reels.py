@@ -23,6 +23,7 @@ Kullanim (CHANNEL gerekmez; REEL=<isim> ile baska magaza):
   python reels.py post <kod>      onayli videoyu simdi paylas (slot beklemeden)
   python reels.py whoami          Sayfaya bagli Instagram hesap kimligini yazar (PAWPRINT_IG_USER_ID icin)
   python reels.py probe           Cloudflare gorsel + 1 Wiro klip denemesi, gercek fiyat (~/samples/)
+  python reels.py library [kopek] [kedi]  urun wow klibi kutuphanesi (varsayilan 5 kopek + 3 kedi, bir kez ~$1.7)
   python reels.py probe2 [n]      gercek urun fotografindan tek klip + ajan kontrolu, Telegram'a gonderir (~$0.21)"""
 import datetime as dt, fcntl, glob, json, os, random, re, subprocess, sys, time
 from zoneinfo import ZoneInfo
@@ -306,6 +307,20 @@ def stock_pick(job, n, kind, q, rnd):
             ff(["-i", raw, "-t", "12", "-vf", "scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,fps=30,format=yuv420p",
                 "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", out])
             os.remove(raw)
+            try:
+                import qc
+                fr = os.path.join(job, f"stock{n}_chk.jpg")
+                ff(["-ss", "1.5", "-i", out, "-frames:v", "1", "-q:v", "3", fr])
+                chk = qc.vision(fr, "Look at this video frame. Is the scene INDOORS inside a home (room, couch, bed, floor, kitchen)? "
+                                    "Is there exactly one animal and is it a " + ("cat" if SPECIES["cat"].search(q) else "dog") +
+                                    "? Return ONLY JSON: {\"indoor\": true or false, \"one_animal\": true or false, \"right_animal\": true or false}")
+                if chk.get("indoor") is False or chk.get("one_animal") is False or chk.get("right_animal") is False:
+                    log(f"stok video elendi (dis mekan / hayvan uymuyor): {slug0}")
+                    used.add(str(v["id"]))
+                    os.remove(out)
+                    continue
+            except Exception as e:
+                log("stok kare kontrolu atlandi:", str(e)[:100])
             slug = re.sub(r"[-/]+", " ", re.sub(r"^.*/video/|-?\d+/?$", "", v.get("url", ""))).strip() or qq
             if OUTDOOR.search(slug):
                 used.add(str(v["id"]))
@@ -318,6 +333,89 @@ def stock_pick(job, n, kind, q, rnd):
             return {"role": "hook" if kind == "problem" else "owner", "stock": v["id"], "image": slug, "query": qq,
                     "credit": v.get("user", {}).get("name", "")}
     raise RuntimeError(f"pexels'te uygun video bulunamadi: {q} {kind}")
+
+
+LIB = os.path.join(DATA, "library")
+
+
+def lib_index():
+    return jload(os.path.join(LIB, "lib.json"), []) or []
+
+
+def build_library(n_dog=5, n_cat=3, product_id=None):
+    """Urun wow klibi kutuphanesi (bir kez): farkli renk/hareket, kare kare kontrol edilmis. Reels buradan secer, her video icin yeni
+    urun klibi uretilmez."""
+    os.makedirs(LIB, exist_ok=True)
+    idx = lib_index()
+    prod = next((p for p in CFG["products"] if p["id"] == product_id), CFG["products"][0])
+    ps = prod.get("product_shots") or []
+    if not ps:
+        raise RuntimeError(f"{prod['id']}: product_shots (gercek urun fotograflari + hareket) eksik")
+    dog_moves = [sh["motion"] for sh in ps] + [
+        "The golden retriever crouches playfully with its front legs down and tail wagging, watching the flat glowing light shapes "
+        "drift across the carpet, then pounces softly onto one with both front paws. Static camera",
+        "The golden retriever walks forward following a flat glowing light squirrel shape with its nose, tail wagging happily. "
+        "Slow gentle camera push-in toward the projector"]
+    cat_moves = ["The fluffy orange tabby cat walks into the frame from the left side, sniffs a flat glowing light squirrel shape and "
+                 "gently pats it with its front paw",
+                 "The fluffy orange tabby cat crouches low with its tail twitching, watching a drifting flat glowing light shape, then "
+                 "pounces softly onto it with both front paws",
+                 "The fluffy orange tabby cat steps in from the right and follows the drifting flat glowing light shapes with its head, "
+                 "batting at one with its paw"]
+    plan = [("dog", ps[k % len(ps)]["photo"], dog_moves[k % len(dog_moves)]) for k in range(n_dog)]
+    plan += [("cat", ps[(k + 1) % len(ps)]["photo"], cat_moves[k % len(cat_moves)]) for k in range(n_cat)]
+    have = {(e["pet"], e["motion"]) for e in idx if e.get("product", "pawchase") == prod["id"]}
+    for k, (pet, photo, mv) in enumerate(plan):
+        if (pet, mv) in have:
+            continue
+        if spent_today() >= float(CFG.get("daily_budget_usd", 5)):
+            log("gunluk butce doldu, kutuphane yarin tamamlanir")
+            break
+        name = f"{prod['id']}_{pet}{len([e for e in idx if e['pet'] == pet and e.get('product', 'pawchase') == prod['id']]) + 1:02d}"
+        img = product_frame(photo, os.path.join(LIB, name + ".jpg"), nodog=(pet == "cat"))
+        full = mv + (". The light squirrels and rings drift slowly and stay flat glowing light outlines, never real animals"
+                     ". The movement starts immediately. Slow, natural, realistic movement only. Keep the projector exactly the "
+                     "same shape and color, it does not move.")
+        ok = None
+        for a in range(2):
+            out = os.path.join(LIB, f"{name}.mp4")
+            try:
+                add_spent(wiro_clip(img, full, out))
+            except RuntimeError as e:
+                log(f"kutuphane {name}: {str(e)[:150]}")
+                continue
+            qi = inspect(out, "", out[:-4] + "_qc", product=True)
+            w = windows(qi["good"], n=3)
+            log(f"kutuphane {name}: {sum(qi['good'])}/{qi['n']} kare temiz, pencere {w}")
+            if len(w) >= 2:
+                ok = {"file": out, "pet": pet, "photo": photo, "motion": mv, "wins": w, "used": 0, "product": prod["id"]}
+                break
+            os.remove(out)
+        if ok:
+            idx.append(ok)
+            jsave(os.path.join(LIB, "lib.json"), idx)
+            import shutil
+            shutil.rmtree(out[:-4] + "_qc", ignore_errors=True)
+    log(f"kutuphane: {len([e for e in idx if e['pet'] == 'dog'])} kopek, {len([e for e in idx if e['pet'] == 'cat'])} kedi klibi")
+    return idx
+
+
+def lib_pick(pet_kind, n=2, product_id="pawchase"):
+    idx = [e for e in lib_index() if e["pet"] == pet_kind and e.get("product", "pawchase") == product_id and os.path.exists(e["file"])]
+    if len(idx) < n:
+        return None
+    last = set(state().get("lib_last", []))
+    idx.sort(key=lambda e: (e["file"] in last, e.get("used", 0), random.random()))
+    pick = idx[:n]
+    allx = lib_index()
+    for e in allx:
+        if e["file"] in {p["file"] for p in pick}:
+            e["used"] = e.get("used", 0) + 1
+    jsave(os.path.join(LIB, "lib.json"), allx)
+    s = state()
+    s["lib_last"] = [p["file"] for p in pick]
+    save_state(s)
+    return pick
 
 
 def make_plan(job, product):
@@ -377,6 +475,16 @@ def make_plan(job, product):
     pick = [ps[(k + n) % len(ps)] for n in (0, 1)]
     if pick[0] is pick[1]:
         pick[1] = ps[(k + 2) % len(ps)]
+    kind = "cat" if re.search(r"\bcat\b|kitten", pet, re.I) else "dog"
+    libp = lib_pick(kind, product_id=product["id"])
+    if libp:
+        for n, e in enumerate(libp, 1):
+            pl["shots"].append({"role": f"product{n}", "lib": e["file"], "wins": e["wins"], "pet": e["pet"],
+                                "image": "real product clip from library"})
+        pl.update(product=product["id"], character=character, created=time.time())
+        jsave(p, pl)
+        log(f"reel plan: {pl['hook']} ({angle}) + kutuphaneden {len(libp)} urun klibi")
+        return pl
     golden = "golden" in pet.lower()
     pet_moves = ["The {pet} walks into the frame from the left side, sniffs a flat glowing light squirrel shape on the carpet and "
                  "gently pats it with its front paw",
@@ -743,7 +851,7 @@ def render(job, pl, product):
     info, anchor = {}, None
     order = sorted(range(1, len(pl["shots"]) + 1), key=lambda i: pl["shots"][i - 1].get("role") != "owner")
     for i in order:  # once sahip+hayvan karesi (referans), digerleri onunla ayni kisi/oda
-        if pl["shots"][i - 1].get("stock"):
+        if pl["shots"][i - 1].get("stock") or pl["shots"][i - 1].get("lib"):
             continue
         if pl["shots"][i - 1].get("photo"):
             product_frame(pl["shots"][i - 1]["photo"], os.path.join(job, f"s{i}.jpg"), pl["shots"][i - 1].get("nodog", False))
@@ -752,6 +860,13 @@ def render(job, pl, product):
         if anchor is None and pl["shots"][i - 1].get("role") == "owner":
             anchor = img
     for i, shot in enumerate(pl["shots"], 1):
+        if shot.get("lib"):
+            import shutil
+            dst = os.path.join(job, f"c{i}.mp4")
+            if not os.path.exists(dst):
+                shutil.copy(shot["lib"], dst)
+            info[str(i)] = {"wins": [tuple(w) for w in shot["wins"]], "lib": True}
+            continue
         if shot.get("stock"):
             rec = jload(os.path.join(job, "clips.json"), {}) or {}
             if str(i) not in rec:
@@ -1034,6 +1149,8 @@ _PLOCK = None
 def produce_lock():
     """Ayni anda tek uretim: cron ile elle 'make' ayni isi birlikte yapmasin (cift ucret / silinen dosya)."""
     global _PLOCK
+    if _PLOCK:
+        return
     f = open("/tmp/reels-produce.lock", "a")
     try:
         fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -1052,6 +1169,8 @@ def produce(product_id=None):
     job = next((j for j in jobs() if status_of(j) == "URETIMDE"), None)
     if not job:
         job = os.path.join(JOBS, dt.datetime.now(TZ).strftime("%Y%m%d-%H%M"))
+        if os.path.exists(job):
+            job += dt.datetime.now(TZ).strftime("%S")
         os.makedirs(job, exist_ok=True)
         jsave(os.path.join(job, "meta.json"), {"product": prods[len(jobs()) % len(prods)]["id"]})
     old = jload(os.path.join(job, "plan.json"), {}) or {}
@@ -1059,6 +1178,8 @@ def produce(product_id=None):
         touch(job, "FAILED", "eski surum plani (urun klibi yok), yeni isle baslaniyor")
         log(f"reel {code(job)}: eski surum yarim is kapatildi")
         job = os.path.join(JOBS, dt.datetime.now(TZ).strftime("%Y%m%d-%H%M"))
+        if os.path.exists(job):
+            job += dt.datetime.now(TZ).strftime("%S")
         os.makedirs(job, exist_ok=True)
         jsave(os.path.join(job, "meta.json"), {"product": prods[len(jobs()) % len(prods)]["id"]})
     meta = jload(os.path.join(job, "meta.json"), {}) or {}
@@ -1218,6 +1339,8 @@ if __name__ == "__main__":
         print("yeniden kurgulaniyor (mevcut kliplerle, yeni ucret yok):", a[1])
         j = produce(None)
         print("hazir:", os.path.join(j, "final.mp4"))
+    elif a[0] == "library":
+        build_library(int(a[1]) if len(a) > 1 else 5, int(a[2]) if len(a) > 2 else 3, a[3] if len(a) > 3 else None)
     elif a[0] == "score":
         jj = os.path.join(JOBS, a[1])
         print(json.dumps(viral_score(jj, jload(os.path.join(jj, "plan.json")), CFG["products"][0]), ensure_ascii=False, indent=1))
