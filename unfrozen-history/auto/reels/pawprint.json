@@ -10,7 +10,7 @@
   "20:30"
  ],
  "max_per_day": 3,
- "queue_target": 3,
+ "queue_target": 9,
  "daily_budget_usd": 5,
  "approval": true,
  "platforms": [

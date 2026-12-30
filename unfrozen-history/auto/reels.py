@@ -1014,18 +1014,10 @@ def send_review(job, pl):
     import review
     c = code(job)
     sc = jload(os.path.join(job, "score.json"), None)
-    st = ""
-    if sc:
-        st = (f"Viral puan (tahmini): {sc['score']}/100\n"
-              f"Durdurma {sc.get('stop')} · Problem {sc.get('problem')} · Wow {sc.get('wow')} · Hikâye {sc.get('story')} · "
-              f"Yorum {sc.get('comment')} · Tempo {sc.get('pace')} · Güven {sc.get('trust')} · Kapanış {sc.get('cta')}\n"
-              f"+ {sc.get('best', '')}\n→ {sc.get('fix', '')}\n\n")
-    cap = (f"🐾 {CFG['name']} — yeni Reel ({c})\n{st}Kanca: {pl['hook']}\n(TR: {pl.get('hook_tr', '')})\n\n"
-           + (f"Onay: ok {c}    İptal: iptal {c}" if CFG.get("approval", True) else "Onay kapalı: sıradaki slotta otomatik paylaşılır."))
+    puan = f" · puan {sc['score']}" if sc else ""
+    cap = f"🐾 {c}{puan}\nok {c}   |   iptal {c}"
     with open(os.path.join(job, "final.mp4"), "rb") as f:
         review.api("sendVideo", {"chat_id": E("TELEGRAM_CHAT_ID"), "caption": cap[:1024], "supports_streaming": "true"}, {"video": f})
-    txt = f"Açıklama ({c}):\n\n{pl['caption']}\n\n— Türkçesi —\n{pl.get('caption_tr', '')}"
-    review.api("sendMessage", {"chat_id": E("TELEGRAM_CHAT_ID"), "text": txt[:4000]})
 
 
 def read_approvals():
@@ -1130,7 +1122,7 @@ def due_slot():
     for sl in CFG.get("slots", []):
         hh, mm = map(int, sl.split(":"))
         t = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
-        if sl not in used and t <= now < t + dt.timedelta(hours=3):
+        if sl not in used and t <= now < t + dt.timedelta(hours=3, minutes=50):
             return sl
     return None
 
@@ -1149,8 +1141,16 @@ def try_post():
     want = "APPROVED" if CFG.get("approval", True) else "READY"
     q = [j for j in jobs() if status_of(j) == want]
     if not q:
-        if [j for j in jobs() if status_of(j) == "READY"]:
-            log(f"slot {sl}: onay bekleyen video var, onaylanan yok (Telegram'a 'ok <kod>' yaz)")
+        s = state()
+        key = f"{today()} {sl}"
+        if s.get("warned_slot") != key and tg_ready():
+            n = len([j for j in jobs() if status_of(j) == "READY"])
+            from common import telegram
+            telegram(f"⚠️ {CFG['name']}: {sl} paylaşım saati geldi ama onaylı video yok. Onay bekleyen: {n}. "
+                     f"'ok hepsi' yazarsan hemen paylaşılır.")
+            s["warned_slot"] = key
+            save_state(s)
+        log(f"slot {sl}: onayli video yok")
         return
     use_slot(sl)
     post(q[0])
@@ -1239,6 +1239,21 @@ def cleanup():
                 shutil.rmtree(f, ignore_errors=True) if os.path.isdir(f) else os.remove(f)
 
 
+def remind_low():
+    """Onayli stok 3'un altina dusunce (6 saatte bir en fazla) Telegram hatirlatmasi."""
+    if not (CFG.get("approval", True) and tg_ready()):
+        return
+    appr = len([j for j in jobs() if status_of(j) == "APPROVED"])
+    ready = len([j for j in jobs() if status_of(j) == "READY"])
+    s = state()
+    if appr < 3 and ready and time.time() - float(s.get("reminded", 0)) > 6 * 3600:
+        from common import telegram
+        telegram(f"🐾 {CFG['name']}: onaylı video stoğu {appr}. Onay bekleyen {ready} video var. "
+                 f"Hepsini onaylamak için: ok hepsi")
+        s["reminded"] = time.time()
+        save_state(s)
+
+
 def queue_size():
     return sum(1 for j in jobs() if status_of(j) in ("READY", "APPROVED"))
 
@@ -1259,6 +1274,10 @@ def tick():
         return
     read_approvals()
     try_post()
+    try:
+        remind_low()
+    except Exception as e:
+        log("hatirlatma atlandi:", str(e)[:100])
     try:
         cleanup()
     except Exception as e:
