@@ -248,7 +248,24 @@ STOCK_Q = {"problem": ["bored {q} lying on floor at home", "{q} lying on rug ind
            "reaction": ["{q} playing indoors", "{q} playing with toy at home", "excited {q} living room", "{q} tilting head indoors",
                         "{q} jumping at home", "playful {q} on carpet", "{q} running in house"]}
 OUTDOOR = re.compile(r"\b(beach|ocean|sea|wave|waves|park|patio|garden|yard|grass|field|outdoor|outdoors|outside|snow|forest|"
-                     r"lake|river|street|walk|walking|leash|mountain|sand|car|boat|pool|trail|meadow|road|sunset|deck)\b", re.I)
+                     r"lake|river|street|walk|walking|leash|mountain|sand|car|boat|pool|trail|meadow|road|sunset|deck|stroller|bike|cafe|"
+                     r"restaurant|store|shop|vet|bath|bathtub|groom|grooming|costume|christmas|halloween)\b", re.I)
+ACTIVE = re.compile(r"\b(play|plays|playing|playful|run|runs|running|jump|jumping|fetch|chasing|happy|excited|zoomies)\b", re.I)
+SPECIES = {"cat": re.compile(r"\b(cat|cats|kitten|kittens|kitty|tabby)\b", re.I),
+           "dog": re.compile(r"\b(dog|dogs|puppy|puppies|pup|retriever|corgi|chihuahua|labrador)\b", re.I)}
+
+
+def stock_ok(slug, q, kind):
+    """Video aciklamasi hikayeye uyuyor mu: dogru tur var, diger tur yok, tek hayvan, ev ici; problem sahnesi sakin."""
+    sp = "cat" if SPECIES["cat"].search(q) else "dog"
+    other = "dog" if sp == "cat" else "cat"
+    if not SPECIES[sp].search(slug) or SPECIES[other].search(slug) or OUTDOOR.search(slug):
+        return False
+    if re.search(r"\b(two|three|dogs|cats|puppies|kittens|group|family|people|children|kids)\b", slug, re.I):
+        return False
+    if kind == "problem" and ACTIVE.search(slug):
+        return False
+    return True
 
 
 def pexels(query):
@@ -279,7 +296,8 @@ def stock_pick(job, n, kind, q, rnd):
             if not files:
                 continue
             slug0 = re.sub(r"[-/]+", " ", re.sub(r"^.*/video/|-?\d+/?$", "", v.get("url", ""))).strip()
-            if OUTDOOR.search(slug0) or not slug0:
+            if not slug0 or not stock_ok(slug0, q, kind):
+                used.add(str(v["id"]))
                 continue
             f = sorted(files, key=lambda f: abs((f.get("height") or 0) - 1920))[0]
             raw = os.path.join(job, f"stock{n}_src.mp4")
