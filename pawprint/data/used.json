@@ -234,10 +234,11 @@
     41947204,
     39323991,
     41691000,
-    6318311
+    6318311,
+    34929151,
+    41691002
   ],
   "themes": [
-    "senior_dog",
     "paws",
     "puppy_to_senior",
     "walks",
@@ -256,7 +257,8 @@
     "owner_love",
     "everyday_moments",
     "senior_dog",
-    "paws"
+    "paws",
+    "puppy_to_senior"
   ],
   "runs": [
     {
@@ -1206,6 +1208,14 @@
       "stock": [
         "https://www.pexels.com/video/golden-retrievers-celebrate-birthday-indoors-41691000/",
         "https://www.pexels.com/video/a-woman-carrying-a-dog-6318311/"
+      ]
+    },
+    {
+      "at": "20261230_151910",
+      "theme": "puppy_to_senior",
+      "stock": [
+        "https://www.pexels.com/video/adorable-sleeping-puppies-relaxing-indoors-34929151/",
+        "https://www.pexels.com/video/golden-retrievers-celebrate-birthday-with-cake-41691002/"
       ]
     }
   ]
