@@ -1285,8 +1285,11 @@ def tick():
         cleanup()
     except Exception as e:
         log("temizlik atlandi:", str(e)[:120])
-    if queue_size() >= int(CFG.get("queue_target", 6)) or spent_today() >= float(CFG.get("daily_budget_usd", 2.5)):
+    if queue_size() >= int(CFG.get("queue_target", 6)):
         return
+    free = bool(E("PEXELS_API_KEY") and CFG.get("stock")) and len([e for e in lib_index() if e.get("file")]) >= 2
+    if not free and spent_today() >= float(CFG.get("daily_budget_usd", 2.5)):
+        return  # ucretli (AI klipli) uretimde gunluk butce siniri; stok + kutuphane uretimi ucretsiz, sinir yok
     lk = main_lock()
     if not lk:
         log("fabrika mesgul, reel uretimi sonraki tura")
