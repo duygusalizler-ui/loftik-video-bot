@@ -685,6 +685,44 @@ def render(job, pl, product):
     return out
 
 
+# ---------------------------------------------------------------- viral puan
+SCORE = """You are a viral short-form video strategist for pet products on Instagram Reels and TikTok (US audience, 35-65, pet owners
+with money to spend). The picture is a contact sheet of 12 frames, left to right, top to bottom, from a {sec:.0f}-second vertical Reel.
+On-screen story text: 1) "{hook}" 2) "{turn}" 3) "{solution}" then "Comment PAW for the link".
+Product: a puppy-shaped projector toy that projects glowing light shapes on the floor for pets to chase. Price {price}.
+Score strictly and honestly, like a professional who has seen thousands of viral and failed pet Reels. Most average videos score 40-60.
+Criteria (0-10 each): "stop" = first frame stops the scroll; "problem" = the problem is instantly clear without sound;
+"wow" = the product's wow moment (pet + light) is clearly visible; "story" = the text lines tell a natural, curious little story;
+"comment" = something makes people comment or tag a friend; "pace" = fast varied cuts, no boring frames; "trust" = looks real,
+nothing fake or broken; "cta" = clear ending that drives action.
+Return ONLY JSON: {{"stop": n, "problem": n, "wow": n, "story": n, "comment": n, "pace": n, "trust": n, "cta": n,
+"best": "the strongest point in Turkish, one short sentence", "fix": "the single most important improvement in Turkish, one short sentence"}}"""
+KEYS = ("stop", "problem", "wow", "story", "comment", "pace", "trust", "cta")
+
+
+def viral_score(job, pl, product):
+    """Tahmini viral puan (0-100): biten videodan 12 karelik pano + hikaye yazilari gorme modeline puanlatilir."""
+    import qc
+    f = os.path.join(job, "final.mp4")
+    d = dur(f)
+    sheet = os.path.join(job, "score.jpg")
+    ff(["-i", f, "-vf", f"fps={12 / max(d, 1):.4f},scale=270:-2,tile=4x3", "-frames:v", "1", "-q:v", "3", sheet])
+    res = qc.vision(sheet, SCORE.format(sec=d, hook=pl.get("hook", ""), turn=pl.get("turn", ""), solution=pl.get("solution", ""),
+                                        price=product.get("price", "")))
+    vals = []
+    for k in KEYS:
+        try:
+            vals.append(max(0, min(10, float(res.get(k)))))
+        except Exception:
+            pass
+    if len(vals) < 5:
+        return None
+    sc = {"score": round(sum(vals) / len(vals) * 10), **{k: res.get(k) for k in KEYS}, "best": res.get("best", ""), "fix": res.get("fix", "")}
+    jsave(os.path.join(job, "score.json"), sc)
+    log(f"viral puan {code(job)}: {sc['score']}/100")
+    return sc
+
+
 # ---------------------------------------------------------------- telegram
 def tg_ready():
     return bool(E("TELEGRAM_BOT_TOKEN") and E("TELEGRAM_CHAT_ID"))
@@ -696,7 +734,14 @@ def send_review(job, pl):
         return
     import review
     c = code(job)
-    cap = (f"🐾 {CFG['name']} — yeni Reel ({c})\nKanca: {pl['hook']}\n(TR: {pl.get('hook_tr', '')})\n\n"
+    sc = jload(os.path.join(job, "score.json"), None)
+    st = ""
+    if sc:
+        st = (f"Viral puan (tahmini): {sc['score']}/100\n"
+              f"Durdurma {sc.get('stop')} · Problem {sc.get('problem')} · Wow {sc.get('wow')} · Hikâye {sc.get('story')} · "
+              f"Yorum {sc.get('comment')} · Tempo {sc.get('pace')} · Güven {sc.get('trust')} · Kapanış {sc.get('cta')}\n"
+              f"+ {sc.get('best', '')}\n→ {sc.get('fix', '')}\n\n")
+    cap = (f"🐾 {CFG['name']} — yeni Reel ({c})\n{st}Kanca: {pl['hook']}\n(TR: {pl.get('hook_tr', '')})\n\n"
            + (f"Onay: ok {c}    İptal: iptal {c}" if CFG.get("approval", True) else "Onay kapalı: sıradaki slotta otomatik paylaşılır."))
     with open(os.path.join(job, "final.mp4"), "rb") as f:
         review.api("sendVideo", {"chat_id": E("TELEGRAM_CHAT_ID"), "caption": cap[:1024], "supports_streaming": "true"}, {"video": f})
@@ -856,6 +901,10 @@ def produce(product_id=None):
     try:
         pl = make_plan(job, product)
         render(job, pl, product)
+        try:
+            viral_score(job, pl, product)
+        except Exception as e:
+            log("viral puan hesaplanamadi:", str(e)[:150])
         touch(job, "READY", str(time.time()))
         send_review(job, pl)
         return job
@@ -881,7 +930,7 @@ def cleanup():
             continue
         for f in glob.glob(os.path.join(j, "*")):
             b = os.path.basename(f)
-            keep = b in ("plan.json", "meta.json", "final.mp4", "qc.json", "clips.json", "posted.json") or b.isupper()
+            keep = b in ("plan.json", "meta.json", "final.mp4", "qc.json", "clips.json", "posted.json", "score.json") or b.isupper()
             if st in ("READY", "APPROVED") and (re.match(r"c\d+\.mp4$", b) or re.match(r"s\d+\.jpg$", b)):
                 keep = True
             if st in ("POSTED", "REJECTED", "FAILED") and b == "final.mp4" and st != "POSTED":
@@ -993,6 +1042,9 @@ if __name__ == "__main__":
     a = sys.argv[1:] or ["tick"]
     if a[0] == "tick":
         tick()
+    elif a[0] == "score":
+        jj = os.path.join(JOBS, a[1])
+        print(json.dumps(viral_score(jj, jload(os.path.join(jj, "plan.json")), CFG["products"][0]), ensure_ascii=False, indent=1))
     elif a[0] == "probe2":
         probe2(a[1] if len(a) > 1 else 0)
     elif a[0] == "make":
