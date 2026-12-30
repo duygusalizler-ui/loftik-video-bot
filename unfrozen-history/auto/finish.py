@@ -67,6 +67,11 @@ def thumbnail(job, story, idx=1, hook=None, scene=None):
     beats = story["beats"]
     scene = scene or beats[0]["scene"]
     p = os.path.join(job, "thumb_bg.jpg" if idx == 1 else f"thumb_bg{idx}.jpg")
+    if os.path.exists(p):  # yarim/bozuk kalmis dosya (disk dolu, kesilen indirme): sil, yeniden uret
+        try:
+            Image.open(p).verify()
+        except Exception:
+            log("bozuk kapak gorseli siliniyor:", os.path.basename(p)); os.remove(p)
     if not os.path.exists(p):
         try:
             vb = images.bible(job, story).get("bible", "")
@@ -76,7 +81,11 @@ def thumbnail(job, story, idx=1, hook=None, scene=None):
         except Exception as e:
             log("kapak gorseli uretilemedi, videodan sahne kullaniliyor:", e)
             p = os.path.join(job, "img", f"b{min(len(beats) - 1, (idx - 1) * len(beats) // 3):03d}.jpg")
-    im = Image.open(p).convert("RGB").resize((1280, 720))
+    try:
+        im = Image.open(p).convert("RGB").resize((1280, 720))
+    except Exception:
+        log("kapak gorseli acilamadi, videodan sahne kullaniliyor:", os.path.basename(p))
+        im = Image.open(os.path.join(job, "img", f"b{min(len(beats) - 1, (idx - 1) * len(beats) // 3):03d}.jpg")).convert("RGB").resize((1280, 720))
     dark = Image.new("RGB", im.size, (5, 10, 18))
     mask = Image.linear_gradient("L").rotate(90).resize(im.size)  # soldan saga koyuluk
     im = Image.composite(im, dark, mask.point(lambda v: min(255, int(v * 1.6))))

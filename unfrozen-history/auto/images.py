@@ -89,7 +89,12 @@ def _cf(prompt, out, w=1344, h=768):
         if any(k in msg.lower() for k in ("quota", "neuron", "limit", "capacity", "3036", "4006")):
             raise QuotaDone(msg)
         raise RuntimeError("cloudflare hata: " + msg)
-    open(out, "wb").write(base64.b64decode(d["result"]["image"]))
+    data = base64.b64decode(d["result"]["image"])
+    if not (data[:3] == b"\xff\xd8\xff" or data[:8] == b"\x89PNG\r\n\x1a\n" or data[:4] == b"RIFF"):
+        raise RuntimeError("cloudflare gorsel degil dondurdu: " + repr(data[:40]))
+    tmp = out + ".part"
+    open(tmp, "wb").write(data)
+    os.replace(tmp, out)  # yarim dosya kalmasin
 
 
 def soften_faces(path):
