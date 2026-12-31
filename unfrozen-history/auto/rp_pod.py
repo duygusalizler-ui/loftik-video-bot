@@ -92,13 +92,13 @@ def pick_image():
     return "pytorch/pytorch:2.7.1-cuda12.8-cudnn9-runtime"
 
 
-def start_pod(gpu, cloud="COMMUNITY"):
+def start_pod(gpu, cloud="COMMUNITY", hours=3, name="kanal-fabrikasi-wan"):
     """Kalici disk yok: modeller her acilista makinenin kendi diskine iner (Runpod'un hizli agi ile ~5-15 dk).
     Boylece hangi veri merkezinde kart varsa orada, ucuz topluluk bulutunda acilabilir ve aylik disk ucreti olmaz."""
-    stop_at = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    stop_at = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
     img = pick_image()
     print("imaj:", img)
-    body = {"name": "kanal-fabrikasi-wan", "image": img, "gpu": {"id": gpu, "count": 1, "minCudaVersion": "12.8"}, "cloud": cloud,
+    body = {"name": name, "image": img, "gpu": {"id": gpu, "count": 1, "minCudaVersion": "12.8"}, "cloud": cloud,
             "disk": 80, "ports": ["8188/http", "8889/http"], "entrypoint": ["bash", "-c"],
             "cmd": ["(curl -fsSL " + BOOT + " -o /boot.sh || python3 -c \"import urllib.request as u; open('/boot.sh','wb').write(u.urlopen('"
                     + BOOT + "').read())\") && bash /boot.sh > /boot.out 2>&1; sleep infinity"], "stopAt": stop_at,

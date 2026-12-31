@@ -28,10 +28,12 @@ def week_count():
 
 def open_job():
     j = os.environ.get("UF_JOB")  # fabrika hangi isin ilerletilecegini secebilir (yayin gunu isi yedekten once)
-    if j and os.path.isdir(j) and not os.path.exists(os.path.join(j, "DONE")) and not os.path.exists(os.path.join(j, "READY")):
+    if j and os.path.isdir(j) and not os.path.exists(os.path.join(j, "DONE")) and not os.path.exists(os.path.join(j, "READY")) \
+            and not os.path.exists(os.path.join(j, "FULLMOTION_RUNNING")):
         return j
     for j in sorted(glob.glob(os.path.join(JOBS, "*"))):
-        if os.path.isdir(j) and not os.path.exists(os.path.join(j, "DONE")) and not os.path.exists(os.path.join(j, "READY")):
+        if os.path.isdir(j) and not os.path.exists(os.path.join(j, "DONE")) and not os.path.exists(os.path.join(j, "READY")) \
+                and not os.path.exists(os.path.join(j, "FULLMOTION_RUNNING")):
             return j
     return None
 

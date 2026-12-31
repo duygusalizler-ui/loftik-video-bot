@@ -72,7 +72,8 @@ def week_count(c):
 
 
 def open_jobs(c):
-    return [j for j in jobs(c) if not os.path.exists(os.path.join(j, "DONE")) and not os.path.exists(os.path.join(j, "READY"))]
+    return [j for j in jobs(c) if not os.path.exists(os.path.join(j, "DONE")) and not os.path.exists(os.path.join(j, "READY"))
+            and not os.path.exists(os.path.join(j, "FULLMOTION_RUNNING"))]  # klipleri GPU'da uretiliyor: bitene kadar dokunma
 
 
 def is_slot(j):
