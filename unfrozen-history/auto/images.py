@@ -140,7 +140,9 @@ BANNED_OBJ = [  # senaryo bu nesneleri isterse model kurala ragmen ciziyor: iste
     (r"\b(chalk|black)boards?( [^,.;]*)?", "a plain wooden wall"),
     (r"\b(giant |large |huge |tall )?thermometers?( [^,.;]*)?", "frost on a window pane"),
     (r"\b(sign(post)?s?|placards?|posters?|newspapers?|headlines?)( (with|reading|saying) [^,.;]*)?", "weathered wooden boards"),
-    (r"\b(grave markers?|crosses with names|headstones?|tombstones?)", "a snowy field with a wooden fence"),
+    (r"\b(grave markers?|crosses with names|headstones?|tombstones?|(wooden |grave |simple |makeshift )?cross(es)?|graves?|cemetery|graveyard)\b", "a snowy field with a wooden fence"),
+    (r"\b(isobars?|plotted [^,.;]*|weather (lines|fronts? drawn)[^,.;]*)", "papers on a desk"),
+    (r"\b(fire ?pits?|bonfires?|open fires? (on|in) the (floor|barn|ground)|fire on the (floor|ground)|fire in the barn)\b", "a cast-iron stove"),
     (r"\barrows?\b", ""),
     (r"\b(with (the )?(names?|words?|dates?|numbers?)|reading|labell?ed|inscribed|that says|saying|showing -?\d+)\b[^,.;]*", ""),
 ]

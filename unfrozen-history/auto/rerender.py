@@ -26,16 +26,17 @@ def names_at(j, times):
     durs = variety.beat_durations(timing, len(story["beats"]))
     out = []
     for s in times:
-        hit = None
-        for i, (t0, _) in enumerate(timing["beats"][:len(durs)]):
-            if t0 <= s < t0 + durs[i]:
-                fr = variety.beat_frames(d, i)
-                for f, (a, b) in zip(fr, variety.frame_spans(j, i, t0, durs[i], len(fr))):
-                    if a <= s < b:
-                        hit = os.path.basename(f)[:-4]
-        print(f"{int(s // 60)}:{int(s % 60):02d} -> {hit or '(gorsel bulunamadi)'}")
-        if hit and hit not in out:
-            out.append(hit)
+        hits = []
+        # kare tablosundaki an bir cekim sinirina denk gelebilir (gecis/yuvarlama): o anin hemen oncesi ve sonrasi da alinir
+        for x in (s - 0.4, s, s + 0.6):
+            for i, (t0, _) in enumerate(timing["beats"][:len(durs)]):
+                if t0 <= x < t0 + durs[i]:
+                    fr = variety.beat_frames(d, i)
+                    for f, (a, b) in zip(fr, variety.frame_spans(j, i, t0, durs[i], len(fr))):
+                        if a <= x < b and os.path.basename(f)[:-4] not in hits:
+                            hits.append(os.path.basename(f)[:-4])
+        print(f"{int(s // 60)}:{int(s % 60):02d} -> {', '.join(hits) or '(gorsel bulunamadi)'}")
+        out += [h for h in hits if h not in out]
     return out
 
 
