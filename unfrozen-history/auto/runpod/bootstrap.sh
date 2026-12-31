@@ -5,15 +5,19 @@
 set -u
 mkdir -p /workspace && cd /workspace
 echo "basladi $(date)" > /workspace/boot.log
+# teshis: kurulum ve ComfyUI kayitlari 8889 portundan okunur (https://<pod>-8889.proxy.runpod.net/boot.log)
+cp /boot.out /workspace/boot.out 2>/dev/null; nohup python -m http.server 8889 --directory /workspace >/dev/null 2>&1 &
 apt-get update -qq >/dev/null 2>&1; apt-get install -y -qq git wget ffmpeg libgl1 libglib2.0-0 >/dev/null 2>&1
 [ -d ComfyUI ] || git clone --depth 1 https://github.com/comfyanonymous/ComfyUI.git >> /workspace/boot.log 2>&1
 [ -d venv ] || python -m venv --system-site-packages venv
 . venv/bin/activate
-pip install -q -r ComfyUI/requirements.txt >> /workspace/boot.log 2>&1
+echo "pip basladi $(date)" >> /workspace/boot.log
+pip install -q -r ComfyUI/requirements.txt >> /workspace/boot.log 2>&1 || echo "PIP HATA" >> /workspace/boot.log
+echo "pip bitti $(date)" >> /workspace/boot.log
 M=/workspace/ComfyUI/models
 mkdir -p $M/diffusion_models $M/loras $M/text_encoders $M/vae $M/../input
 cd /workspace/ComfyUI
-nohup python main.py --listen 0.0.0.0 --port 8188 >> /workspace/comfy.log 2>&1 &
+( while true; do python main.py --listen 0.0.0.0 --port 8188 >> /workspace/comfy.log 2>&1; echo "comfy kapandi $(date), 20 sn sonra tekrar" >> /workspace/boot.log; sleep 20; done ) &
 HF=https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files
 get() {  # $1 klasor, $2 dosya (yarim kalan .part dosyasindan devam eder; ComfyUI .part dosyalarini gormez)
   f="$M/$1/$(basename "$2")"

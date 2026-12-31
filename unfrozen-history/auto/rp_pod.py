@@ -3,6 +3,7 @@
   python rp_pod.py setup     -> 4090 makinesi acar (topluluk bulutu ~$0.34/saat), modelleri indirir (~10-20 dk). Makine acik kalir.
   python rp_pod.py status    -> makine durumu, inen modeller
   python rp_pod.py test      -> 480p ve 720p birer klip: gercek sure ve ucret, Telegram'a (kukla gorseli)
+  python rp_pod.py logs      -> makinedeki kurulum/ComfyUI kayitlari (sorun olursa)
   python rp_pod.py stop      -> makineyi KAPATIR ve siler (para islemez)
 Guvenlik: her makine en fazla 3 saat acik kalir (stopAt), sonra Runpod kendisi kapatir.
 Durum: ~/factory-data/runpod.json (disk ve makine numarasi)."""
@@ -80,7 +81,7 @@ def start_pod(gpu, cloud="COMMUNITY"):
     Boylece hangi veri merkezinde kart varsa orada, ucuz topluluk bulutunda acilabilir ve aylik disk ucreti olmaz."""
     stop_at = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M:%SZ")
     body = {"name": "kanal-fabrikasi-wan", "image": IMAGE, "gpu": {"id": gpu, "count": 1}, "cloud": cloud,
-            "disk": 80, "ports": ["8188/http"], "args": ("bash -c \"python -c \\\"import urllib.request as u; open('/boot.sh','wb').write(u.urlopen('" + BOOT + "').read())\\\""
+            "disk": 80, "ports": ["8188/http", "8889/http"], "args": ("bash -c \"python -c \\\"import urllib.request as u; open('/boot.sh','wb').write(u.urlopen('" + BOOT + "').read())\\\""
                      " && bash /boot.sh > /boot.out 2>&1\""), "stopAt": stop_at,
             "restarts": {"policy": "NEVER"}}
     p = api("POST", "/pods", json=body, headers={"Idempotency-Key": str(uuid.uuid4())})
@@ -117,6 +118,20 @@ def models_ready(pid):
     except Exception:
         return None
     return {k: [m for m in v if m not in have[k]] for k, v in MODELS.items()}
+
+
+def logs(n=40):
+    """Makinedeki kurulum ve ComfyUI kayitlarinin son satirlari (8889 portu)."""
+    pid = st().get("pod")
+    if not pid:
+        print("acik makine yok"); return
+    for f in ("boot.log", "comfy.log"):
+        try:
+            r = requests.get(f"https://{pid}-8889.proxy.runpod.net/{f}", timeout=30)
+            print(f"===== {f} ({r.status_code}) =====")
+            print("\n".join(r.text.splitlines()[-n:]) if r.ok else r.text[:200])
+        except Exception as e:
+            print(f, "okunamadi:", e)
 
 
 def status():
@@ -238,4 +253,4 @@ def test():
 
 if __name__ == "__main__":
     cmd = (sys.argv[1:] or ["status"])[0]
-    {"plan": plan, "setup": setup, "status": status, "test": test, "stop": stop}.get(cmd, status)()
+    {"plan": plan, "setup": setup, "status": status, "test": test, "stop": stop, "logs": logs}.get(cmd, status)()
