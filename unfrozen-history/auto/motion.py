@@ -80,8 +80,42 @@ def wait(tid, out):
     raise RuntimeError(f"Wiro klip zaman asimi (is {tid})")
 
 
-def run(img, prompt, out, model=None, mode=None):
-    """Wiro'da tek klip. Is numarasi <klip>.task dosyasina yazilir: yarida kalirsa ayni is yeniden UCRETLENMEDEN indirilir."""
+def provider():
+    """'runpod' (Wan 2.2 I2V, 720p, $0.30/klip) ya da 'wiro' (Kling). Kanal ayari motion.provider; Runpod anahtari yoksa Wiro."""
+    p = (CFG.get("provider") or ("runpod" if E("RUNPOD_API_KEY") else "wiro")).lower()
+    return "runpod" if p == "runpod" and E("RUNPOD_API_KEY") else "wiro"
+
+
+def run_runpod(img, prompt, out, neg=None):
+    import base64, runpod_probe as RP
+    tf = out + ".task"
+    jid = open(tf).read().strip()[3:] if os.path.exists(tf) and open(tf).read().startswith("rp:") else None
+    if not jid:
+        data = "data:image/jpeg;base64," + base64.b64encode(open(img, "rb").read()).decode()
+        try:
+            jid = RP.start(data, prompt, neg or NEG)
+        except RuntimeError:
+            jid = RP.start(RP.public_url(img), prompt, neg or NEG)
+        open(tf, "w").write("rp:" + jid)
+    try:
+        cost = RP.wait(jid, out)
+    except RuntimeError as e:
+        if any(k in str(e).lower() for k in ("link", "url", "media file", "base64", "image")) and not os.path.exists(out):
+            os.remove(tf)
+            jid = RP.start(RP.public_url(img), prompt, neg or NEG); open(tf, "w").write("rp:" + jid)
+            cost = RP.wait(jid, out)
+        else:
+            if "zaman asimi" not in str(e):
+                os.remove(tf)
+            raise
+    os.remove(tf)
+    return cost
+
+
+def run(img, prompt, out, model=None, mode=None, neg=None):
+    """Tek klip. Is numarasi <klip>.task dosyasina yazilir: yarida kalirsa ayni is yeniden UCRETLENMEDEN indirilir."""
+    if provider() == "runpod" and model is None:
+        return run_runpod(img, prompt, out, neg)
     tf = out + ".task"
     tid = open(tf).read().strip() if os.path.exists(tf) else None
     if not tid:
@@ -142,7 +176,7 @@ def targets(job, story, timing):
 def make(job, story, timing):
     path = os.path.join(job, "motion.json")
     rec = jload(path, {}) or {}
-    if rec.get("done") or not CH.get("motion") or (E("MOTION") or "yes") == "no" or not E("WIRO_API_KEY"):
+    if rec.get("done") or not CH.get("motion") or (E("MOTION") or "yes") == "no" or not (E("WIRO_API_KEY") or E("RUNPOD_API_KEY")):
         return rec
     import qc
     qc.use_look(job)
@@ -150,6 +184,11 @@ def make(job, story, timing):
     from common import look
     mprefix = ("Stop-motion puppet animation: slow, slightly stepped handmade movement of the carved wooden puppets, the camera drifts gently. "
                if look(job) == "puppet" else "")
+    mbody, neg = MOTION, NEG
+    if look(job) == "puppet":  # kuklada oyma tahta yuz dogru: manken cumlesi ve 'face' yasagi kaldirilir
+        mbody = MOTION.replace("Every person keeps a blank smooth faceless mannequin head: no eyes, no mouth, no face ever appears. ",
+                               "Every person stays a hand-carved painted wooden puppet with the same carved wooden face; never real human skin. ")
+        neg = "real human skin, realistic human face, morphing, distortion, extra limbs, text, letters, logo, watermark, fast motion, camera shake"
     rec.setdefault("clips", {})
     spent = float(rec.get("cost", 0))
     for i, img, why in targets(job, story, timing):
@@ -161,7 +200,7 @@ def make(job, story, timing):
         ok, probs, stop = False, [], False
         for a in range(2):  # sorunlu klip 1 kez yeniden denenir
             try:
-                spent += run(img, mprefix + MOTION + b["scene"][:900], clip)
+                spent += run(img, mprefix + mbody + b["scene"][:900], clip, neg=neg)
                 ok, probs = check(clip, per)
             except Exception as e:
                 probs = [str(e)[:200]]

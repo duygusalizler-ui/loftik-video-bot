@@ -80,13 +80,36 @@ def clip(img, prompt, out):
             raise
 
 
-def _clip(image, prompt, out):
-    body = {"input": {"prompt": prompt, "image": image, "num_inference_steps": 30, "duration": 5, "size": "1280*720",
-                      "negative_prompt": "real human face, morphing, extra limbs, text, watermark, flicker", "seed": -1}}
+def start(image, prompt, neg="real human face, morphing, extra limbs, text, watermark, flicker"):
+    body = {"input": {"prompt": prompt[:2400], "image": image, "num_inference_steps": 30, "duration": 5, "size": "1280*720",
+                      "negative_prompt": neg, "seed": -1}}
     r = requests.post(f"{RUN}/{EP}/run", headers=H(), json=body, timeout=60).json()
     jid = r.get("id")
     if not jid:
-        raise RuntimeError("is baslamadi: " + json.dumps(r)[:300])
+        raise RuntimeError("Runpod is baslamadi: " + json.dumps(r)[:300])
+    return jid
+
+
+def wait(jid, out, timeout=1500):
+    """Isi bekler, videoyu indirir, ucreti dondurur. Sonuc Runpod'da 30 dk saklanir: yarida kalan is ayni numarayla tekrar okunur."""
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        time.sleep(8)
+        s = requests.get(f"{RUN}/{EP}/status/{jid}", headers=H(), timeout=60).json()
+        st = s.get("status")
+        if st == "COMPLETED":
+            o = s.get("output") or {}
+            download(o.get("result") or o.get("video_url") or o.get("url"), out)
+            return float(o.get("cost") or 0.3)
+        if st in ("FAILED", "CANCELLED", "TIMED_OUT"):
+            raise RuntimeError(f"Runpod klip {st}: " + json.dumps(s)[:300])
+        if st is None and s.get("error"):
+            raise RuntimeError("Runpod: " + json.dumps(s)[:300])
+    raise RuntimeError(f"Runpod klip zaman asimi (is {jid})")
+
+
+def _clip(image, prompt, out):
+    jid = start(image, prompt)
     t0 = time.time()
     while True:
         time.sleep(8)

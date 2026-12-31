@@ -248,7 +248,7 @@ def wiro_wait(err):
     flag = os.path.join(os.environ.get("UF_DATA") or os.path.expanduser("~/unfrozen-data"), "wiro_broke.flag")
     if not os.path.exists(flag) or time.time() - os.path.getmtime(flag) > 6 * 3600:
         open(flag, "w").write(str(err)[:300])
-        telegram("⚠️ Wiro bakiyesi bitti: ses/klip üretimi durdu. Bakiye yüklenince fabrika kaldığı yerden devam eder "
+        telegram("⚠️ Wiro ya da Runpod bakiyesi bitti: ses/klip üretimi durdu. Bakiye yüklenince fabrika kaldığı yerden devam eder "
                  "(ucuz sese ya da klipsiz videoya düşmez).")
     raise QuotaWait("Wiro bakiyesi bitti: " + str(err)[:200])
 
