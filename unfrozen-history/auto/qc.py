@@ -154,9 +154,9 @@ def regen(story, i, img, probs, job=None):
     import images
     b = story["beats"][i]
     k = images.frame_k(img)[1] or 1
-    avoid = (", avoid: " + ", ".join(probs)) if probs else ""
+    avoid = ("\nTHE PREVIOUS ATTEMPT WAS REJECTED FOR: " + "; ".join(probs) + " (do not repeat this mistake).") if probs else ""
     images.cf(((images.prompt_k(job, story, i, k) if job else images.STYLE + b["scene"]) + avoid
-               + ", people seen from behind or as distant silhouettes, clean simple composition, different camera distance")[:2000], img)
+               + "\nCOMPOSITION: clean simple composition, different camera distance than before.")[:6000], img)
     images.soften_faces(img)
 
 

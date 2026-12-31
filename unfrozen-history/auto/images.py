@@ -15,6 +15,7 @@ WEATHER = {"blizzard": "heavy blizzard, swirling snow", "snow": "falling snow", 
 
 if CH.get("image_style"):
     STYLE = CH["image_style"].rstrip() + " Scene: "
+_fig = ""
 if CH.get("figures"):  # kanal imzasi: yuzsuz manken figurler (yuzler hic gorunmez ama insanlar onden de gorunebilir)
     STYLE = re.sub(r"people seen from behind or in silhouette with faces hidden, ", "", STYLE)
     _fig = (CH["figures"].rstrip(". ") + "; every person is fully clothed in heavy period clothing; no realistic human faces, no statues with faces"
@@ -61,11 +62,20 @@ def cf(prompt, out, w=1344, h=768):
     soft = SENSITIVE.sub(lambda m: "travellers" if m.group(0).lower().startswith(("child", "kid", "girl", "boy")) else "", prompt)
     soft = re.sub(r"\s{2,}", " ", soft)
     tries.append(soft)
-    head, _, scene = soft.partition(" Scene: ")
-    tries.append((head + " Scene: " if scene else "") + "a quiet still-life detail, nobody in frame, peaceful mood, of: " + (scene or soft)[-500:])
+    if "SCENE: " in soft:  # uzun bolumlu istem: sadece sahne satiri sakin detay cekimine cevrilir, kurallar kalir
+        tries.append(re.sub(r"SCENE: [^\n]*", lambda m: "SCENE: a quiet still-life detail, nobody in frame, peaceful mood, of: " + m.group(0)[7:300], soft, 1))
+    else:
+        head, _, scene = soft.partition(" Scene: ")
+        tries.append((head + " Scene: " if scene else "") + "a quiet still-life detail, nobody in frame, peaceful mood, of: " + (scene or soft)[-500:])
     for n, p in enumerate(tries):
         try:
-            return _cf(p, out, w, h)
+            try:
+                return _cf(p, out, w, h)
+            except RuntimeError as e:  # uzun istem siniri asilirsa: sahne + yasaklar + insanlar korunarak kisaltilir
+                if not any(k in str(e).lower() for k in ("length", "too long", "maxlength", "too many", "token")):
+                    raise
+                log("istem cok uzun bulundu, kisaltilarak tekrar deneniyor")
+                return _cf(p[:1900], out, w, h)
         except RuntimeError as e:
             if "flagged" not in str(e).lower() and "3030" not in str(e):
                 raise
@@ -154,10 +164,56 @@ def clean_scene(t):
     return re.sub(r"\s{2,}", " ", t)
 
 
+def _medium(job, b):
+    """Cizim teknigi + palet (kanal tarzi; kural listesi ayri yazildigi icin buradan cikarilir)."""
+    st = style_for(job, b)
+    if CH.get("figures"):
+        st = st.replace(" " + _fig + ".", "").replace(_fig, "")
+    st = re.sub(r"\s*Scene:\s*$", "", st).strip().rstrip(",.")
+    st = re.sub(r",?\s*no text, no letters, no signature, no watermark, no frame", "", st)
+    return st
+
+
+def detailed(job, story, b, shot=""):
+    """Uzun, bolumlu istem: once sahne, hemen ardindan kesin yasaklar (model istemin basini daha cok dikkate alir),
+    sonra insanlar, donem/yer, isik, nesneler, kamera ve tarz. Yasaklar parantez icinde tek tek yazilir."""
+    vb = (bible(job, story).get("bible") or "")[:450]
+    per = bible(job, story).get("period") or story.get("topic", "")
+    snow = CH.get("snow", True)
+    wx = WEATHER.get(b.get("weather"), "") if snow else ""
+    scene = clean_scene(b["scene"])
+    fig = CH.get("figures")
+    L = [f"SCENE: {shot}{scene}" + (f", {wx}" if wx else "") + ".",
+         "STRICTLY AVOID (never draw any of these, not even small or in the background): "
+         "(1) any text, letters, numbers, writing, signs, labels, newspapers, posters, book pages with readable words, names carved on wood or crosses; "
+         "(2) maps, charts, diagrams, arrows, route lines, glowing lines on the ground; "
+         "(3) chalkboards or blackboards; "
+         + ("(4) real human faces with eyes, nose or mouth on anyone, including babies, children, statues and paintings; "
+            "(5) naked, bare-chested or partly clothed bodies; " if fig else
+            "(4) clear front-facing human faces; (5) naked or partly clothed bodies; ")
+         + "(6) open fire on a floor, table, bed, in a barn, next to hay or inside a box (fire only inside a fireplace, an iron stove, a lantern or a candle); "
+         "(7) giant or floating objects (a thermometer, clock, lantern, bottle or chest bigger than a person or hanging in the air); "
+         "(8) two heads on one body, extra arms, legs or fingers, melted or twisted hands, deformed animals; "
+         f"(9) anything that did not exist yet in {per} (plastic, modern cars, phones, modern clothing) and anything from another era; "
+         + ("(10) summer, green grass, green leaves or flowers; " if snow else "")
+         + "(11) frames, borders, watermark, signature, collage, split screen, duplicated people.",
+         ("PEOPLE: " + fig.rstrip(". ") + ". Every person, including babies, children and tiny distant figures, has the same smooth blank "
+          "faceless mannequin head. Everyone is fully dressed in heavy period clothing (wool coats, fur hats, scarves, gloves, boots). "
+          "Hands have five fingers inside gloves. Natural, believable poses; one head per body.") if fig else
+         "PEOPLE: seen from behind, in silhouette or from a distance, faces hidden by hoods, hats or shadow; fully dressed in period clothing.",
+         f"TIME AND PLACE: {per}." + (f" {vb}" if vb else ""),
+         "LIGHT AND COLOUR: " + ("cold icy blue, steel grey and white, with one single warm ember-orange light (lantern, candle or stove glow) "
+                                 "as the focal point; soft volumetric light, deep shadows." if snow else
+                                 "moody cinematic light with one warm focal light source, deep shadows."),
+         "OBJECTS: only objects that really existed in that year and place, each at its true real-life size; a thermometer is small and "
+         "hangs on a wall; animals have correct anatomy and natural proportions.",
+         "CAMERA: cinematic 16:9 film still, one clear main subject, rule of thirds, strong depth with foreground and background, sharp focus on the subject.",
+         "STYLE: " + _medium(job, b) + ", historically accurate, documentary realism, detailed textures."]
+    return "\n".join(L)
+
+
 def prompt_for(job, story, b):
-    vb = bible(job, story)["bible"]
-    wx = (", " + WEATHER.get(b.get("weather"), "")) if CH.get("snow", True) else ""
-    return style_for(job, b) + (f"[Visual identity: {vb}] " if vb else "") + clean_scene(b["scene"]) + wx + PERIOD
+    return detailed(job, story, b)
 
 
 EXTRA_SHOT = ["A different shot of the same moment: a close detail (hands, tools, objects, textures) of: ",
@@ -172,11 +228,7 @@ EXTRA_SHOT = ["A different shot of the same moment: a close detail (hands, tools
 def prompt_k(job, story, i, k=1):
     """k=1 ana gorsel, k>=2 ayni anin farkli cekimi (yakin detay / genis plan / baska aci)."""
     b = story["beats"][i]
-    p = prompt_for(job, story, b)
-    if k > 1:
-        sc = clean_scene(b["scene"])
-        p = p.replace(sc, EXTRA_SHOT[(i * 3 + k) % len(EXTRA_SHOT)] + sc, 1)
-    return p
+    return detailed(job, story, b, EXTRA_SHOT[(i * 3 + k) % len(EXTRA_SHOT)] if k > 1 else "")
 
 
 def frame_k(path):
