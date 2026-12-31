@@ -142,6 +142,22 @@ def logs(n=40):
     pid = st().get("pod")
     if not pid:
         print("acik makine yok"); return
+    # Runpod'un kendi kayitlari (imaj indirme, konteyner baslangici): makine icindeki kayit penceresi acilmadan once de gorunur
+    for path in (f"/pods/{pid}/logs", f"/pods/{pid}/logs?type=system", f"/pods/{pid}/logs?type=container"):
+        try:
+            r = requests.get(API + path, headers=H(), timeout=30)
+            print(f"===== runpod {path.split('/')[-1]} ({r.status_code}) =====")
+            if r.ok:
+                try:
+                    d = r.json()
+                    lines = d if isinstance(d, list) else (d.get("logs") or d.get("lines") or d.get("data") or [json.dumps(d)[:1500]])
+                    print("\n".join(str(x.get("message", x) if isinstance(x, dict) else x) for x in lines[-n:]))
+                except ValueError:
+                    print("\n".join(r.text.splitlines()[-n:]))
+            else:
+                print(r.text[:200])
+        except Exception as e:
+            print("runpod kayitlari okunamadi:", e)
     for f in ("boot.log", "comfy.log"):
         try:
             r = requests.get(f"https://{pid}-8889.proxy.runpod.net/{f}", timeout=30)
