@@ -4,7 +4,6 @@
  "enabled": true,
  "language": "en",
  "days": [
-  "TUE",
   "FRI"
  ],
  "start": "07:00",
@@ -41,5 +40,8 @@
   "opening_sec": 12,
   "key_scenes": 3,
   "max_clips": 8
- }
+ },
+ "max_per_week": 1,
+ "look": "puppet",
+ "puppet": "the people are hand-carved painted wooden marionette puppets with realistic adult proportions: detailed carved faces with strong cheekbones, carved moustaches and beards, serious determined expressions, visible wood grain and slightly chipped paint, jointed wooden fingers, real stitched fabric and fur period clothing dusted with snow"
 }

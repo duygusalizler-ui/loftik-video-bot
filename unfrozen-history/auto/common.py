@@ -251,3 +251,22 @@ def wiro_wait(err):
         telegram("⚠️ Wiro bakiyesi bitti: ses/klip üretimi durdu. Bakiye yüklenince fabrika kaldığı yerden devam eder "
                  "(ucuz sese ya da klipsiz videoya düşmez).")
     raise QuotaWait("Wiro bakiyesi bitti: " + str(err)[:200])
+
+
+def look(job):
+    """Videonun gorunum tarzi, ise kilitli (bir video icinde tarz karismasin): 'puppet' (oyma tahta kukla) ya da 'mannequin'.
+    Gorseli cizilmeye baslamis eski isler manken kalir; yeni isler kanalin 'look' ayarini alir."""
+    if not job:
+        return CH.get("look") or "mannequin"
+    p = os.path.join(job, "look.json")
+    d = jload(p)
+    if d and d.get("look"):
+        return d["look"]
+    import glob as _g
+    old = bool(_g.glob(os.path.join(job, "img", "b*.jpg")))
+    lk = "mannequin" if old else (CH.get("look") or "mannequin")
+    try:
+        jsave(p, {"look": lk})
+    except Exception:
+        pass
+    return lk

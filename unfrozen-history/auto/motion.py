@@ -145,7 +145,11 @@ def make(job, story, timing):
     if rec.get("done") or not CH.get("motion") or (E("MOTION") or "yes") == "no" or not E("WIRO_API_KEY"):
         return rec
     import qc
+    qc.use_look(job)
     per = qc.period(job, story)
+    from common import look
+    mprefix = ("Stop-motion puppet animation: slow, slightly stepped handmade movement of the carved wooden puppets, the camera drifts gently. "
+               if look(job) == "puppet" else "")
     rec.setdefault("clips", {})
     spent = float(rec.get("cost", 0))
     for i, img, why in targets(job, story, timing):
@@ -157,7 +161,7 @@ def make(job, story, timing):
         ok, probs, stop = False, [], False
         for a in range(2):  # sorunlu klip 1 kez yeniden denenir
             try:
-                spent += run(img, MOTION + b["scene"][:900], clip)
+                spent += run(img, mprefix + MOTION + b["scene"][:900], clip)
                 ok, probs = check(clip, per)
             except Exception as e:
                 probs = [str(e)[:200]]

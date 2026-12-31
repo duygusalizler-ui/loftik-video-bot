@@ -42,6 +42,21 @@ if CH.get("figures"):  # kanalin imzasi: yuzsuz manken figurler -> manken kafasi
     ASK_FRAME = re.sub(r'- "face": [^\n]*', lambda m: _F, ASK_FRAME)
 
 
+def use_look(job):
+    """Kukla videosunda oyma tahta yuz dogrudur; gercek insan derisi/fotograf yuzu hatadir."""
+    global TYPES, ASK, ASK_FRAME
+    from common import look
+    if look(job) != "puppet":
+        return
+    F = ('- "face": any person with real human skin or a photographic, realistic human face. Hand-carved painted wooden puppet '
+         'faces with visible wood grain are intended and correct: never report them')
+    TYPES = re.sub(r'- "face": [^\n]*', lambda m: F, TYPES)
+    ASK = re.sub(r'- "face": [^\n]*', lambda m: F, ASK)
+    ASK_FRAME = re.sub(r'- "face": [^\n]*', lambda m: F, ASK_FRAME)
+    QUESTIONS["face"] = ("Does any person in this picture have real human skin or a photographic, realistic human face, "
+                         "or is any person shown without clothes? Carved painted wooden puppet faces do NOT count.")
+
+
 def vision(img_path, prompt, models=None):
     acc, tok = E("CF_ACCOUNT_ID"), E("CF_API_TOKEN")
     b64 = base64.b64encode(open(img_path, "rb").read()).decode()
@@ -161,6 +176,7 @@ def regen(story, i, img, probs, job=None):
 
 
 def scenes(job, story):
+    use_look(job)
     path = os.path.join(job, "qc.json")
     q = jload(path, {})
     sc = q.setdefault("scenes2", {})
@@ -239,6 +255,7 @@ def frame(video, t, out):
 
 
 def gate(job, story, timing, video, rnd, only=None):
+    use_look(job)
     """Bitmis videonun sahnelerini kontrol eder (only verilirse sadece onlari). Hatali beat numaralarini dondurur."""
     path = os.path.join(job, "qc.json")
     q = jload(path, {})

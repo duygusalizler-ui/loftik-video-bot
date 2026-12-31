@@ -33,6 +33,11 @@ MEDIUM = CH.get("image_medium") or "dark cinematic matte painting, painterly bru
 def style_for(job, b=None):
     """Bu videonun cizim tarzi (tarif): kanal paleti ayni kalir, cizim teknigi videodan videoya degisir.
     Ikinci tarz varsa sadece acilis bolumunde kullanilir (prolog gibi)."""
+    from common import look
+    if job and look(job) == "puppet" and CH.get("puppet"):
+        return ("cinematic stop-motion film still of a handmade miniature set, " + CH["puppet"] + ", cold icy blue and steel grey light "
+                "with one single warm ember-orange lantern or candle glow, real snow and frost, shallow depth of field, grim serious mood, "
+                "no text, no letters, no watermark, no frame. Scene: ")
     rc = variety.recipe(job) if job else None
     if not rc:
         return STYLE
@@ -184,13 +189,17 @@ def detailed(job, story, b, shot=""):
     wx = WEATHER.get(b.get("weather"), "") if snow else ""
     scene = clean_scene(b["scene"])
     fig = CH.get("figures")
+    from common import look
+    pup = look(job) == "puppet" and CH.get("puppet")
     L = [f"SCENE: {shot}{scene}" + (f", {wx}" if wx else "") + ".",
          "STRICTLY AVOID (never draw any of these, not even small or in the background): "
          "(1) any text, letters, numbers, writing, signs, labels, newspapers, posters, book pages with readable words, names carved on wood or crosses, "
          "logos, brand names, readable text or code on screens; "
          "(2) maps, charts, diagrams, arrows, route lines, glowing lines on the ground; "
          "(3) chalkboards or blackboards; "
-         + ("(4) real human faces with eyes, nose or mouth on anyone, including babies, children, statues and paintings; "
+         + ("(4) real human skin, photographic or realistic human faces (every face must be hand-carved painted wood); "
+            "(5) naked, bare-chested or partly clothed bodies; " if pup else
+            "(4) real human faces with eyes, nose or mouth on anyone, including babies, children, statues and paintings; "
             "(5) naked, bare-chested or partly clothed bodies; " if fig else
             "(4) clear front-facing human faces; (5) naked or partly clothed bodies; ")
          + "(6) open fire on a floor, table, bed, in a barn, next to hay or inside a box (fire only inside a fireplace, an iron stove, a lantern or a candle); "
@@ -199,6 +208,9 @@ def detailed(job, story, b, shot=""):
          f"(9) anything that did not exist yet in {per} (plastic, modern cars, phones, modern clothing) and anything from another era; "
          + ("(10) summer, green grass, green leaves or flowers; " if snow else "")
          + "(11) frames, borders, watermark, signature, collage, split screen, duplicated people.",
+         ("PEOPLE: " + CH["puppet"].rstrip(". ") + ". Every person, including children and tiny distant figures, is the same kind of carved "
+          "wooden puppet. Everyone is fully dressed in " + (CH.get("clothing") or "heavy period clothing (wool coats, fur hats, scarves, gloves, boots).")
+          + " One head per body, natural believable poses.") if pup else
          ("PEOPLE: " + fig.rstrip(". ") + ". Every person, including babies, children and tiny distant figures, has the same smooth blank "
           "faceless mannequin head. Everyone is fully dressed in " + (CH.get("clothing") or ("heavy period clothing (wool coats, fur hats, scarves, "
           "gloves, boots). Hands have five fingers inside gloves." if snow else "period-correct everyday clothing. Hands have five fingers."))
@@ -211,7 +223,9 @@ def detailed(job, story, b, shot=""):
          "OBJECTS: only objects that really existed in that year and place, each at its true real-life size; a thermometer is small and "
          "hangs on a wall; animals have correct anatomy and natural proportions.",
          "CAMERA: cinematic 16:9 film still, one clear main subject, rule of thirds, strong depth with foreground and background, sharp focus on the subject.",
-         "STYLE: " + _medium(job, b) + ", historically accurate, documentary realism, detailed textures."]
+         ("STYLE: cinematic stop-motion film still of a detailed handmade miniature set, real snow and frost, shallow depth of field, "
+          "film grain, historically accurate, grim and serious mood." if pup else
+          "STYLE: " + _medium(job, b) + ", historically accurate, documentary realism, detailed textures.")]
     return "\n".join(L)
 
 

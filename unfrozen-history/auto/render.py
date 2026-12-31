@@ -348,6 +348,13 @@ def make(job, story, timing):
             far = FAR.draw(f) * (1 - np.clip(dd * 1.3 - 0.2, 0, 1)) * 0.55 * inten
             snow = np.clip(far + MID.draw(f) * 0.7 * inten + NEAR.draw(f) * 0.55 * min(1.5, inten), 0, 1)[..., None]
             fr = fr * (1 - snow * 0.85) + snow * np.array([0.93, 0.96, 1.0], np.float32) * 0.95
+        # sicak isik (mum/fener/soba) titremesi: turuncu parlak bolgeler hafifce nefes alir (bedava canlilik)
+        if cf is None:
+            sm = cv2.resize(fr, (192, 108), interpolation=cv2.INTER_AREA)
+            wm = np.clip((sm[..., 0] - sm[..., 2] - 0.18) * 3.0, 0, 1) * np.clip(sm.max(axis=2) * 1.6 - 0.6, 0, 1)
+            wm = cv2.resize(cv2.GaussianBlur(wm.astype(np.float32), (0, 0), 2.5), (W, H), interpolation=cv2.INTER_LINEAR)
+            fl = 0.07 * math.sin(f * 0.9) + 0.05 * math.sin(f * 2.3 + 1.3) + 0.03 * math.sin(f * 5.1 + 0.4)
+            fr = np.clip(fr * (1 + wm[..., None] * fl), 0, 1)
         fr = fr * (0.97 + 0.03 * math.sin(f / FPS * 1.7))
         fr = fr * (1 - np.clip(EDGE - 0.75, 0, 1)[..., None] * 0.45)
         # buz gecisi: bolum degisimlerinde (onceki cekimin sonu + yeni bolumun ilk cekiminin basi) ve kapanista
