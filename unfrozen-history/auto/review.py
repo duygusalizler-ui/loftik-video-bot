@@ -76,13 +76,14 @@ def zoom(job, times):
     return sheets_out
 
 
-def send(job, times=None):
+def send(job, times=None, when_text=None, extra=None):
     if not ready():
         log("telegram ayarli degil, inceleme tablolari gonderilmedi"); return False
     story = jload(os.path.join(job, "story.json"), {}) or {}
     files = zoom(job, times) if times else sheets(job)
     cap = (f"🎬 {CH.get('name')} — yeni video hazır\n«{story.get('title', '')}»\n"
-           f"Yayın: {next_slot()} (otomatik)\n\nKareleri kontrol et. Sorun yoksa bir şey yapma.\n"
+           f"Yayın: {when_text or next_slot() + ' (otomatik)'}\n\nKareleri kontrol et. Sorun yoksa bir şey yapma.\n"
+           + (f"{extra}\n" if extra else "") +
            f"Hata görürsen dakikasını Claude'a yaz. İş: {os.path.basename(job)}")
     thumb = os.path.join(job, "thumbnail.jpg")
     if os.path.exists(thumb):
