@@ -12,6 +12,10 @@ apt-get update -qq >/dev/null 2>&1; apt-get install -y -qq git wget ffmpeg libgl
 [ -d venv ] || python -m venv --system-site-packages venv
 . venv/bin/activate
 echo "pip basladi $(date)" >> /workspace/boot.log
+# yeni kartlar (RTX 5090 vb., compute 12.x) eski PyTorch ile calismaz: o zaman CUDA 12.8 surumu kurulur
+CC=$(nvidia-smi --query-gpu=compute_cap --format=csv,noheader 2>/dev/null | head -1)
+echo "kart: $(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -1) compute $CC" >> /workspace/boot.log
+case "$CC" in 1[2-9]*) pip install -q --upgrade torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128 >> /workspace/boot.log 2>&1 && echo "torch cu128 kuruldu" >> /workspace/boot.log;; esac
 pip install -q -r ComfyUI/requirements.txt >> /workspace/boot.log 2>&1 || echo "PIP HATA" >> /workspace/boot.log
 echo "pip bitti $(date)" >> /workspace/boot.log
 M=/workspace/ComfyUI/models
