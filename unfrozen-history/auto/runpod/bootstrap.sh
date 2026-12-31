@@ -24,7 +24,11 @@ echo "pip bitti $(date)" >> /workspace/boot.log
 M=/workspace/ComfyUI/models
 mkdir -p $M/diffusion_models $M/loras $M/text_encoders $M/vae $M/../input
 cd /workspace/ComfyUI
-( while true; do python main.py --listen 0.0.0.0 --port 8188 >> /workspace/comfy.log 2>&1; echo "comfy kapandi $(date), 20 sn sonra tekrar" >> /workspace/boot.log; sleep 20; done ) &
+# 24 GB kartlarda (4090) 14B model bellege sigmiyor: modeller parca parca yuklenir (--lowvram, biraz yavas ama calisir)
+VRAM=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits 2>/dev/null | head -1)
+EXTRA=""; [ "${VRAM:-0}" -lt 30000 ] && EXTRA="--lowvram"
+echo "vram ${VRAM} MiB, comfy ayari: ${EXTRA:-normal}" >> /workspace/boot.log
+( while true; do python main.py $EXTRA --listen 0.0.0.0 --port 8188 >> /workspace/comfy.log 2>&1; echo "comfy kapandi $(date), 20 sn sonra tekrar" >> /workspace/boot.log; sleep 20; done ) &
 HF=https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files
 get() {  # $1 klasor, $2 dosya (yarim kalan .part dosyasindan devam eder; ComfyUI .part dosyalarini gormez)
   f="$M/$1/$(basename "$2")"

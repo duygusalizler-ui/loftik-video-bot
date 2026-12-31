@@ -3,6 +3,7 @@
   python rp_pod.py setup     -> 4090 makinesi acar (topluluk bulutu ~$0.34/saat), modelleri indirir (~10-20 dk). Makine acik kalir.
   python rp_pod.py status    -> makine durumu, inen modeller
   python rp_pod.py test      -> 480p ve 720p birer klip: gercek sure ve ucret, Telegram'a (kukla gorseli)
+  python rp_pod.py auto      -> hepsi tek seferde: ac, bekle, dene, kapat (arka planda calistir)
   python rp_pod.py logs      -> makinedeki kurulum/ComfyUI kayitlari (sorun olursa)
   python rp_pod.py stop      -> makineyi KAPATIR ve siler (para islemez)
 Guvenlik: her makine en fazla 3 saat acik kalir (stopAt), sonra Runpod kendisi kapatir.
@@ -73,7 +74,8 @@ def pod_get(pid):
     return api("GET", f"/pods/{pid}")
 
 
-FALLBACK = ["NVIDIA GeForce RTX 4090", "NVIDIA GeForce RTX 5090", "NVIDIA RTX A6000", "NVIDIA A40", "NVIDIA L40S"]
+# 48 GB kartlar once (14B Wan rahat sigar, daha hizli); sonra 32/24 GB kartlar (--lowvram ile)
+FALLBACK = ["NVIDIA A40", "NVIDIA RTX A6000", "NVIDIA L40S", "NVIDIA L40", "NVIDIA GeForce RTX 5090", "NVIDIA GeForce RTX 4090"]
 
 
 def pick_image():
@@ -109,7 +111,7 @@ def setup():
     s = st()
     if s.get("pod"):
         print("zaten bir makine var:", s["pod"], "(once: rp_pod.py stop)"); return
-    order = [GPU] + [g for g in FALLBACK if g != GPU]
+    order = ([os.environ["RP_GPU"]] if os.environ.get("RP_GPU") else []) + [g for g in FALLBACK if g != os.environ.get("RP_GPU")]
     for cloud in ("COMMUNITY", "SECURE"):
         for g in order:
             try:
@@ -274,9 +276,18 @@ def test():
           "snow drifts outside the tent, slight camera push-in. He stays a carved wooden puppet with the same carved face.")
     for w, h, tag in ((832, 480, "480p"), (1280, 720, "720p")):
         dst = os.path.join(out, f"pod_{tag}.mp4")
-        sec = clip(s["pod"], img, pr, dst, w, h)
+        try:
+            sec = clip(s["pod"], img, pr, dst, w, h)
+        except Exception as e:
+            print(f"{tag} klip hatasi: {str(e)[:300]}")
+            try:
+                from common import telegram
+                telegram(f"Kendi GPU {tag} deneme hatasi: {str(e)[:200]}")
+            except Exception:
+                pass
+            continue
         cost = sec / 3600 * hourly
-        msg = f"Kendi GPU ({GPU.split()[-1]}) {tag}: {sec:.0f} sn, klip basi ~${cost:.3f}; tam video (~252 klip) ~${cost * 252:.1f}"
+        msg = f"Kendi GPU ({str(s.get('gpu', GPU)).replace('NVIDIA ', '').replace('GeForce ', '')}) {tag}: {sec:.0f} sn, klip basi ~${cost:.3f}; tam video (~252 klip) ~${cost * 252:.1f}"
         print(msg)
         try:
             import review
@@ -287,6 +298,32 @@ def test():
     print("Deneme bitti. Makineyi kapatmayi unutma: rp_pod.py stop")
 
 
+def auto():
+    """Tek komut: makine ac -> modeller inene kadar bekle (en fazla 90 dk) -> deneme klipleri -> makineyi kapat -> Telegram."""
+    from common import telegram
+    try:
+        if not st().get("pod"):
+            setup()
+        for _ in range(90):
+            pid = st().get("pod")
+            p = pod_get(pid)
+            if p.get("status") in ("EXITED", "ERROR", "TERMINATED"):
+                raise RuntimeError("makine durdu: " + str(p.get("status")))
+            miss = models_ready(pid)
+            if miss is not None and not any(miss.values()):
+                break
+            time.sleep(60)
+        else:
+            raise RuntimeError("90 dk icinde modeller hazir olmadi")
+        test()
+    except BaseException as e:
+        log("auto hata:", e)
+        telegram(f"Runpod denemesi yarida kaldi: {str(e)[:200]}")
+    finally:
+        stop()
+        telegram("Runpod denemesi bitti, makine kapatildi.")
+
+
 if __name__ == "__main__":
     cmd = (sys.argv[1:] or ["status"])[0]
-    {"plan": plan, "setup": setup, "status": status, "test": test, "stop": stop, "logs": logs}.get(cmd, status)()
+    {"plan": plan, "setup": setup, "status": status, "test": test, "stop": stop, "logs": logs, "auto": auto}.get(cmd, status)()
