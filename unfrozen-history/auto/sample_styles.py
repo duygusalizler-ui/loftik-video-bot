@@ -100,6 +100,19 @@ PUPPET = {
           "big expressive carved eyes and moustaches like folk-art figurines, jointed wooden hands, heavy wool and fur period clothing; "
           "miniature set, blowing snow, moody blue night light with a warm orange lantern, highly detailed",
 }
+PUPPET2 = {
+    "R1": "cinematic stop-motion film still, close-up: a life-size hand-carved wooden puppet with realistic adult proportions, finely carved "
+          "wooden face with deep wood grain, weathered painted skin tones, carved wrinkles, tired serious expression, no smile, glass-like eyes; "
+          "jointed wooden fingers; real stitched wool, canvas and fur clothing with frost on it; detailed miniature set, "
+          "cold icy blue light with one warm ember-orange lantern or candle glow, shallow depth of field, dramatic and grim mood",
+    "R2": "cinematic stop-motion film still, medium shot: hand-carved wooden marionette figures with realistic adult proportions, "
+          "detailed carved faces with strong cheekbones, moustaches and beards carved in wood, serious determined expressions, "
+          "visible wood grain and chipped paint; real fabric and fur period clothing dusted with snow; realistic handmade miniature landscape, "
+          "steel grey and icy blue palette, single warm orange light, film grain",
+    "R3": "dark cinematic stop-motion still, wide shot: carved and painted wooden puppets with realistic adult proportions and solemn faces, "
+          "rough hand-carved wood texture, frost and ice on wooden faces and fur hoods; vast detailed miniature winter set with real snow and "
+          "blowing powder, deep blue night light, one warm lantern glow, epic and lonely mood",
+}
 PSCENES = [
     "a polar explorer in a 1915 fur parka inside a small canvas tent at night, holding a tin cup by a candle, close medium shot",
     "a 1925 Alaska dog musher on a wooden sled pulled by husky dogs across frozen sea ice under a pale sky, wide shot",
@@ -107,14 +120,14 @@ PSCENES = [
 ]
 
 
-def round_puppet():
+def round_puppet(styles=None, tag="puppet"):
     """Tahta kukla (stop-motion) tarzi denemesi: 3 tarz x 3 sahne, tek resim + Telegram'a gonderilir (bedava Cloudflare kotasi)."""
     out = os.path.expanduser("~/samples"); os.makedirs(out, exist_ok=True)
     fnt = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 34)
     g = Image.new("RGB", (448 * 3, 256 * 3))
-    for r, (k, st) in enumerate(PUPPET.items()):
+    for r, (k, st) in enumerate((styles or PUPPET).items()):
         for c, sc in enumerate(PSCENES):
-            p = os.path.join(out, f"puppet_{k}_{c}.jpg")
+            p = os.path.join(out, f"{tag}_{k}_{c}.jpg")
             if not os.path.exists(p):
                 print("uretiliyor:", k, c, flush=True)
                 images.cf(st + ". Scene: " + sc + ". No text, no letters, no watermark, no modern objects.", p)
@@ -122,13 +135,13 @@ def round_puppet():
             if c == 0:
                 d = ImageDraw.Draw(im); d.rectangle((0, 0, 70, 44), fill=(0, 0, 0)); d.text((8, 4), k, fill=(255, 255, 255), font=fnt)
             g.paste(im, (c * 448, r * 256))
-    dst = os.path.join(out, "puppet.jpg")
+    dst = os.path.join(out, f"{tag}.jpg")
     g.save(dst, quality=90)
     print("HAZIR:", dst)
     try:
         import review
         with open(dst, "rb") as f:
-            review.api("sendDocument", {"chat_id": review.E("TELEGRAM_CHAT_ID"), "caption": "Tahta kukla tarzı denemesi (P1/P2/P3)"}, {"document": f})
+            review.api("sendDocument", {"chat_id": review.E("TELEGRAM_CHAT_ID"), "caption": "Tahta kukla tarzı denemesi (" + "/".join((styles or PUPPET)) + ")"}, {"document": f})
         print("Telegram'a gonderildi")
     except Exception as e:
         print("Telegram'a gonderilemedi:", e)
@@ -155,4 +168,4 @@ def main():
 
 
 if __name__ == "__main__":
-    round_puppet() if "kukla" in sys.argv[1:] else round3() if "3" in sys.argv[1:] else round2() if "2" in sys.argv[1:] else main()
+    round_puppet(PUPPET2, "puppet2") if "kukla2" in sys.argv[1:] else round_puppet() if "kukla" in sys.argv[1:] else round3() if "3" in sys.argv[1:] else round2() if "2" in sys.argv[1:] else main()
