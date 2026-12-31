@@ -39,21 +39,32 @@ def st():
     return jload(STATE, {}) or {}
 
 
-def plan():
+CANDS = ["NVIDIA GeForce RTX 4090", "NVIDIA GeForce RTX 5090", "NVIDIA RTX A6000", "NVIDIA A40", "NVIDIA L40S", "NVIDIA L40",
+         "NVIDIA RTX 6000 Ada Generation", "NVIDIA RTX A5000"]
+
+
+def plan(quiet=False):
+    """24 GB+ GPU'lar: guvenli bulut saatlik fiyati ve stok olan (kalici disk destekli) veri merkezleri. Ucuz ve stoklu olan once."""
     d = api("GET", "/catalog/datacenters", params={"include": "GPU_AVAILABILITY"})
-    g = api("GET", "/catalog/gpus", params={"include": "AVAILABILITY", "product": "POD"})
-    price = next((x.get("price", {}) for x in g.get("gpus", []) if x.get("id") == GPU), {})
-    print(f"{GPU} saatlik fiyat: {price}")
+    g = {x.get("id"): x for x in api("GET", "/catalog/gpus", params={"include": "AVAILABILITY", "product": "POD"}).get("gpus", [])}
     rank = {"HIGH": 3, "MEDIUM": 2, "LOW": 1}
     rows = []
-    for dc in d.get("dataCenters", []):
-        av = next((x.get("availability") for x in dc.get("gpuAvailability", []) if x.get("id") == GPU), None)
-        if av and av != "NONE" and dc.get("networkVolumeTypes"):
-            rows.append((rank.get(av, 0), dc["id"], av, dc.get("networkVolumePrice", {})))
-    rows.sort(reverse=True)
-    for _, i, av, vp in rows[:8]:
-        print(f"  {i:12} stok {av:7} disk {vp}")
-    return [r[1] for r in rows]
+    for gid in CANDS:
+        info = g.get(gid)
+        if not info:
+            continue
+        pr = (info.get("price") or {}).get("secure")
+        mem = info.get("memory")
+        for dc in d.get("dataCenters", []):
+            av = next((x.get("availability") for x in dc.get("gpuAvailability", []) if x.get("id") == gid), None)
+            if pr and av and av != "NONE" and dc.get("networkVolumeTypes"):
+                rows.append((-rank.get(av, 0) * 0 + (pr or 9), -rank.get(av, 0), gid, mem, pr, dc["id"], av,
+                             (dc.get("networkVolumePrice") or {}).get("standardPerGbMonth")))
+    rows.sort(key=lambda r: (r[0] - 0.15 * (-r[1]), r[1]))
+    if not quiet:
+        for r in rows[:12]:
+            print(f"  {r[2]:32} {str(r[3]) + 'GB':6} ${r[4]}/saat  {r[5]:10} stok {r[6]:6} disk ${r[7]}/GB-ay")
+    return [(r[2], r[5]) for r in rows]
 
 
 def pod_get(pid):
@@ -74,14 +85,16 @@ def setup():
     if s.get("pod"):
         print("zaten bir makine var:", s["pod"], "(once: rp_pod.py stop)"); return
     if not s.get("volume"):
-        dcs = plan()
-        if not dcs:
-            sys.exit("4090 stogu olan veri merkezi yok, sonra tekrar dene")
-        dc = dcs[0]
+        opts = plan(quiet=True)
+        want = os.environ.get("RP_DC")
+        opts = [o for o in opts if o[0] == GPU and (not want or o[1] == want)]
+        if not opts:
+            sys.exit(f"{GPU} icin stoklu veri merkezi yok (RP_GPU / RP_DC ile baska secenek dene)")
+        dc = opts[0][1]
         v = api("POST", "/network-volumes", json={"name": "wan-modelleri", "size": 50, "dataCenter": dc})
         s.update(volume=v["id"], dc=dc); jsave(STATE, s)
         print("kalici disk acildi:", v["id"], dc)
-    s["pod"] = start_pod(s["dc"], s["volume"]); s["started"] = time.time(); jsave(STATE, s)
+    s["pod"] = start_pod(s["dc"], s["volume"]); s["started"] = time.time(); s["gpu"] = GPU; jsave(STATE, s)
     print("makine acildi:", s["pod"], "- modeller iniyor (~30-60 dk). Durum: rp_pod.py status")
 
 
