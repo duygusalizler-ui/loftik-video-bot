@@ -1,9 +1,9 @@
 """Kendi Runpod GPU makinemiz (pod) ile Wan 2.2 hareketli klip.
   python rp_pod.py plan      -> RTX 4090 stogu ve fiyati olan veri merkezleri (bedava)
-  python rp_pod.py setup     -> kalici disk (50 GB) + 4090 makinesi acar, modelleri indirir (~1 saat, ~$1). Makine acik kalir.
+  python rp_pod.py setup     -> 4090 makinesi acar (topluluk bulutu ~$0.34/saat), modelleri indirir (~10-20 dk). Makine acik kalir.
   python rp_pod.py status    -> makine durumu, inen modeller
   python rp_pod.py test      -> 480p ve 720p birer klip: gercek sure ve ucret, Telegram'a (kukla gorseli)
-  python rp_pod.py stop      -> makineyi KAPATIR (disk ve modeller kalir, para islemez; disk ayda ~$3)
+  python rp_pod.py stop      -> makineyi KAPATIR ve siler (para islemez)
 Guvenlik: her makine en fazla 3 saat acik kalir (stopAt), sonra Runpod kendisi kapatir.
 Durum: ~/factory-data/runpod.json (disk ve makine numarasi)."""
 import datetime as dt, json, os, sys, time, uuid
@@ -71,11 +71,16 @@ def pod_get(pid):
     return api("GET", f"/pods/{pid}")
 
 
-def start_pod(dc, vol):
+FALLBACK = ["NVIDIA GeForce RTX 4090", "NVIDIA GeForce RTX 5090", "NVIDIA RTX A6000", "NVIDIA A40", "NVIDIA L40S"]
+
+
+def start_pod(gpu, cloud="COMMUNITY"):
+    """Kalici disk yok: modeller her acilista makinenin kendi diskine iner (Runpod'un hizli agi ile ~5-15 dk).
+    Boylece hangi veri merkezinde kart varsa orada, ucuz topluluk bulutunda acilabilir ve aylik disk ucreti olmaz."""
     stop_at = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    body = {"name": "kanal-fabrikasi-wan", "image": IMAGE, "gpu": {"id": GPU, "count": 1}, "cloud": "SECURE", "dataCenterIds": [dc],
-            "disk": 40, "ports": ["8188/http"], "mounts": {"network": [{"volumeId": vol, "path": "/workspace"}]},
-            "args": f"bash -c 'curl -fsSL {BOOT} | bash'", "stopAt": stop_at, "restarts": {"policy": "NEVER"}}
+    body = {"name": "kanal-fabrikasi-wan", "image": IMAGE, "gpu": {"id": gpu, "count": 1}, "cloud": cloud,
+            "disk": 80, "ports": ["8188/http"], "args": f"bash -c 'curl -fsSL {BOOT} | bash'", "stopAt": stop_at,
+            "restarts": {"policy": "NEVER"}}
     p = api("POST", "/pods", json=body, headers={**H(), "Idempotency-Key": str(uuid.uuid4())})
     return p["id"]
 
@@ -84,18 +89,20 @@ def setup():
     s = st()
     if s.get("pod"):
         print("zaten bir makine var:", s["pod"], "(once: rp_pod.py stop)"); return
-    if not s.get("volume"):
-        opts = plan(quiet=True)
-        want = os.environ.get("RP_DC")
-        opts = [o for o in opts if o[0] == GPU and (not want or o[1] == want)]
-        if not opts:
-            sys.exit(f"{GPU} icin stoklu veri merkezi yok (RP_GPU / RP_DC ile baska secenek dene)")
-        dc = opts[0][1]
-        v = api("POST", "/network-volumes", json={"name": "wan-modelleri", "size": 50, "dataCenter": dc})
-        s.update(volume=v["id"], dc=dc); jsave(STATE, s)
-        print("kalici disk acildi:", v["id"], dc)
-    s["pod"] = start_pod(s["dc"], s["volume"]); s["started"] = time.time(); s["gpu"] = GPU; jsave(STATE, s)
-    print("makine acildi:", s["pod"], "- modeller iniyor (~30-60 dk). Durum: rp_pod.py status")
+    order = [GPU] + [g for g in FALLBACK if g != GPU]
+    for cloud in ("COMMUNITY", "SECURE"):
+        for g in order:
+            try:
+                pid = start_pod(g, cloud)
+            except RuntimeError as e:
+                print(f"  {g} ({cloud}) acilamadi: {str(e)[:120]}")
+                if " 402" in str(e):
+                    sys.exit("bakiye yetersiz")
+                continue
+            s.update(pod=pid, started=time.time(), gpu=g, cloud=cloud); jsave(STATE, s)
+            print(f"makine acildi: {pid} ({g}, {cloud}) - modeller iniyor (~10-20 dk). Durum: rp_pod.py status")
+            return
+    sys.exit("hicbir kart acilamadi, sonra tekrar dene")
 
 
 def url(pid):
@@ -137,7 +144,7 @@ def stop():
             raise
     mins = int((time.time() - s.get("started", time.time())) / 60)
     s.pop("pod", None); s.pop("started", None); jsave(STATE, s)
-    print(f"makine kapatildi ({mins} dk acik kaldi). Disk ve modeller duruyor.")
+    print(f"makine kapatildi ({mins} dk acik kaldi).")
 
 
 def workflow(img_name, prompt, neg, w, h, seed):
