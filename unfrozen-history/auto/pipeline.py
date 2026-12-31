@@ -135,7 +135,12 @@ def main(force=False):
                 fb = fb_upload.make(job, when)
             except Exception as e:  # facebook hatasi YouTube'u bozmasin; bir sonraki turda tekrar denenir
                 log("facebook yukleme hatasi:", str(e)[:300]); telegram(f"{NAME}: Facebook yukleme hatasi: {str(e)[:200]}")
-                if not jload(os.path.join(job, "facebook_uploaded.json")) and E("FB_PAGE_TOKEN"):
+                perm = any(k in str(e).lower() for k in ("permission", "oauth", "access token", "impersonat", "session has expired"))
+                if perm:  # anahtar/izin sorunu tekrar denemeyle duzelmez: YouTube'u ve diger isleri bekletme
+                    jsave(os.path.join(job, "facebook_skipped.json"), {"error": str(e)[:300], "ts": time.time()})
+                    telegram(f"{NAME}: Facebook anahtari/izni eksik, bu video Facebook'a yuklenmedi (YouTube tamam). "
+                             "Anahtar duzelince Claude'a yaz, elle yuklenir.")
+                elif not jload(os.path.join(job, "facebook_uploaded.json")) and E("FB_PAGE_TOKEN"):
                     raise
     except QuotaWait as e:
         log("bedava kota bitti, kota yenilenince devam edilecek:", e); return 75
