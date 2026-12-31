@@ -25,16 +25,63 @@ def balance():
     print("uc noktalar:", r.status_code, r.text[:200])
 
 
+def _is_image(u):
+    try:
+        r = requests.get(u, headers={"User-Agent": "Mozilla/5.0"}, timeout=30, stream=True, allow_redirects=True)
+        ok = r.ok and r.headers.get("Content-Type", "").startswith("image/")
+        r.close()
+        return ok
+    except Exception:
+        return False
+
+
 def public_url(path):
-    """Hazir uc noktalar gorseli URL olarak ister: once data URI, olmazsa gecici dosya paylasimi (tmpfiles.org, 1 saat)."""
-    with open(path, "rb") as f:
-        r = requests.post("https://tmpfiles.org/api/v1/upload", files={"file": f}, timeout=120).json()
-    u = r["data"]["url"]
-    return u.replace("tmpfiles.org/", "tmpfiles.org/dl/", 1)
+    """Hazir uc noktalar gorseli dogrudan dosya URL'si olarak ister. Birkac gecici paylasim denenir; donen adresin gercekten
+    gorsel oldugu (web sayfasi olmadigi) kontrol edilir. Gorseller yapay zeka cizimi, kisisel veri yok."""
+    tries = []
+    try:
+        with open(path, "rb") as f:
+            u = requests.post("https://tmpfiles.org/api/v1/upload", files={"file": f}, timeout=120).json()["data"]["url"]
+        u = u.replace("http://", "https://").replace("tmpfiles.org/", "tmpfiles.org/dl/", 1)
+        tries.append(u)
+    except Exception as e:
+        log("tmpfiles:", str(e)[:100])
+    try:
+        with open(path, "rb") as f:
+            u = requests.post("https://catbox.moe/user/api.php", data={"reqtype": "fileupload"}, files={"fileToUpload": f}, timeout=120).text.strip()
+        if u.startswith("http"):
+            tries.append(u)
+    except Exception as e:
+        log("catbox:", str(e)[:100])
+    try:
+        with open(path, "rb") as f:
+            u = requests.post("https://0x0.st", files={"file": f}, headers={"User-Agent": "kanal-fabrikasi/1.0"}, timeout=120).text.strip()
+        if u.startswith("http"):
+            tries.append(u)
+    except Exception as e:
+        log("0x0:", str(e)[:100])
+    for u in tries:
+        if _is_image(u):
+            return u
+    raise RuntimeError("gorsel icin dogrudan dosya adresi alinamadi: " + ", ".join(tries))
 
 
 def clip(img, prompt, out):
-    body = {"input": {"prompt": prompt, "image": public_url(img), "num_inference_steps": 30, "duration": 5, "size": "1280*720",
+    """Once gorsel dogrudan (base64 data URI) gonderilir; uc nokta kabul etmezse gecici dosya adresiyle tekrar denenir."""
+    data = "data:image/jpeg;base64," + base64.b64encode(open(img, "rb").read()).decode()
+    for n, src in enumerate((data, None)):
+        try:
+            return _clip(src or public_url(img), prompt, out)
+        except RuntimeError as e:
+            low = str(e).lower()
+            if n == 0 and any(k in low for k in ("link", "url", "media file", "image", "invalid", "base64")):
+                log("uc nokta base64 gorseli kabul etmedi, gecici dosya adresi deneniyor:", str(e)[:160])
+                continue
+            raise
+
+
+def _clip(image, prompt, out):
+    body = {"input": {"prompt": prompt, "image": image, "num_inference_steps": 30, "duration": 5, "size": "1280*720",
                       "negative_prompt": "real human face, morphing, extra limbs, text, watermark, flicker", "seed": -1}}
     r = requests.post(f"{RUN}/{EP}/run", headers=H(), json=body, timeout=60).json()
     jid = r.get("id")
