@@ -81,8 +81,9 @@ def start_pod(gpu, cloud="COMMUNITY"):
     Boylece hangi veri merkezinde kart varsa orada, ucuz topluluk bulutunda acilabilir ve aylik disk ucreti olmaz."""
     stop_at = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M:%SZ")
     body = {"name": "kanal-fabrikasi-wan", "image": IMAGE, "gpu": {"id": gpu, "count": 1}, "cloud": cloud,
-            "disk": 80, "ports": ["8188/http", "8889/http"], "args": ("bash -c \"python -c \\\"import urllib.request as u; open('/boot.sh','wb').write(u.urlopen('" + BOOT + "').read())\\\""
-                     " && bash /boot.sh > /boot.out 2>&1\""), "stopAt": stop_at,
+            "disk": 80, "ports": ["8188/http", "8889/http"], "entrypoint": ["bash", "-c"],
+            "cmd": ["python -c \"import urllib.request as u; open('/boot.sh','wb').write(u.urlopen('" + BOOT + "').read())\" "
+                    "&& bash /boot.sh > /boot.out 2>&1; sleep infinity"], "stopAt": stop_at,
             "restarts": {"policy": "NEVER"}}
     p = api("POST", "/pods", json=body, headers={"Idempotency-Key": str(uuid.uuid4())})
     return p["id"]
@@ -142,6 +143,7 @@ def status():
     p = pod_get(s["pod"])
     print("makine:", p.get("status"), "| gpu:", (p.get("gpu") or {}).get("id"), "| saatlik:", p.get("cost"),
           "| acik:", int((time.time() - s.get("started", time.time())) / 60), "dk")
+    print("baslatma komutu:", p.get("entrypoint"), str(p.get("cmd") or p.get("args"))[:90], "| baslama:", p.get("startedAt"))
     if p.get("status") in ("EXITED", "ERROR", "TERMINATED"):
         print("UYARI: makine durmus (kurulum betigi hata verdi). rp_pod.py stop ile sil, Claude'a haber ver."); return
     miss = models_ready(s["pod"])
