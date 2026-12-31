@@ -81,13 +81,13 @@ def pick_image():
     Docker Hub'dan gercekten var olan en yeni CUDA 12.8 etiketi secilir; bulunamazsa resmi pytorch imaji."""
     try:
         r = requests.get("https://hub.docker.com/v2/repositories/runpod/pytorch/tags",
-                         params={"page_size": 100, "ordering": "last_updated"}, timeout=30).json()
+                         params={"page_size": 100, "ordering": "last_updated", "name": "cuda12.8"}, timeout=30).json()
         tags = [t["name"] for t in r.get("results", []) if "cuda12.8" in t["name"] and "py3.1" in t["name"] and "devel" in t["name"]]
         if tags:
             return "runpod/pytorch:" + tags[0]
     except Exception as e:
         log("docker hub okunamadi:", str(e)[:100])
-    return "pytorch/pytorch:2.7.1-cuda12.8-cudnn9-devel"
+    return "pytorch/pytorch:2.7.1-cuda12.8-cudnn9-runtime"
 
 
 def start_pod(gpu, cloud="COMMUNITY"):
