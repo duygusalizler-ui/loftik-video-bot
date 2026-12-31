@@ -238,10 +238,11 @@
     34929151,
     41691002,
     32192846,
-    38550302
+    38550302,
+    6715885,
+    6576492
   ],
   "themes": [
-    "puppy_to_senior",
     "walks",
     "owner_love",
     "everyday_moments",
@@ -260,7 +261,8 @@
     "senior_dog",
     "paws",
     "puppy_to_senior",
-    "walks"
+    "walks",
+    "owner_love"
   ],
   "runs": [
     {
@@ -1226,6 +1228,14 @@
       "stock": [
         "https://www.pexels.com/video/golden-sunset-over-rural-field-landscape-32192846/",
         "https://www.pexels.com/video/woman-and-dog-in-lush-green-field-under-cloudy-sky-38550302/"
+      ]
+    },
+    {
+      "at": "20261231_152834",
+      "theme": "owner_love",
+      "stock": [
+        "https://www.pexels.com/video/man-hugging-a-dog-6715885/",
+        "https://www.pexels.com/video/woman-holding-a-remote-control-beside-her-dog-6576492/"
       ]
     }
   ]
