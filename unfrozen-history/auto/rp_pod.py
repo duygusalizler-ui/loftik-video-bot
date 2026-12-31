@@ -29,7 +29,8 @@ def H():
 
 
 def api(method, path, **kw):
-    r = requests.request(method, API + path, headers=H(), timeout=60, **kw)
+    hdr = {**H(), **kw.pop("headers", {})}
+    r = requests.request(method, API + path, headers=hdr, timeout=60, **kw)
     if r.status_code >= 400:
         raise RuntimeError(f"Runpod {method} {path}: {r.status_code} {r.text[:400]}")
     return r.json() if r.text.strip() else {}
@@ -81,7 +82,7 @@ def start_pod(gpu, cloud="COMMUNITY"):
     body = {"name": "kanal-fabrikasi-wan", "image": IMAGE, "gpu": {"id": gpu, "count": 1}, "cloud": cloud,
             "disk": 80, "ports": ["8188/http"], "args": f"bash -c 'curl -fsSL {BOOT} | bash'", "stopAt": stop_at,
             "restarts": {"policy": "NEVER"}}
-    p = api("POST", "/pods", json=body, headers={**H(), "Idempotency-Key": str(uuid.uuid4())})
+    p = api("POST", "/pods", json=body, headers={"Idempotency-Key": str(uuid.uuid4())})
     return p["id"]
 
 
