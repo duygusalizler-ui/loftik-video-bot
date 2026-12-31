@@ -6,16 +6,19 @@ set -u
 mkdir -p /workspace && cd /workspace
 echo "basladi $(date)" > /workspace/boot.log
 # teshis: kurulum ve ComfyUI kayitlari 8889 portundan okunur (https://<pod>-8889.proxy.runpod.net/boot.log)
-cp /boot.out /workspace/boot.out 2>/dev/null; nohup python -m http.server 8889 --directory /workspace >/dev/null 2>&1 &
+cp /boot.out /workspace/boot.out 2>/dev/null; nohup $(command -v python3 || command -v python) -m http.server 8889 --directory /workspace >/dev/null 2>&1 &
 apt-get update -qq >/dev/null 2>&1; apt-get install -y -qq git wget ffmpeg libgl1 libglib2.0-0 >/dev/null 2>&1
 [ -d ComfyUI ] || git clone --depth 1 https://github.com/comfyanonymous/ComfyUI.git >> /workspace/boot.log 2>&1
-[ -d venv ] || python -m venv --system-site-packages venv
+PY=$(command -v python3 || command -v python)
+[ -d venv ] || $PY -m venv --system-site-packages venv
 . venv/bin/activate
 echo "pip basladi $(date)" >> /workspace/boot.log
 # yeni kartlar (RTX 5090 vb., compute 12.x) eski PyTorch ile calismaz: o zaman CUDA 12.8 surumu kurulur
 CC=$(nvidia-smi --query-gpu=compute_cap --format=csv,noheader 2>/dev/null | head -1)
 echo "kart: $(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -1) compute $CC" >> /workspace/boot.log
-case "$CC" in 1[2-9]*) pip install -q --upgrade torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128 >> /workspace/boot.log 2>&1 && echo "torch cu128 kuruldu" >> /workspace/boot.log;; esac
+TCU=$(python -c "import torch;print(torch.version.cuda)" 2>/dev/null)
+echo "torch cuda: $TCU" >> /workspace/boot.log
+case "$CC:$TCU" in 1[2-9]*:12.[0-7]*|1[2-9]*:) pip install -q --upgrade torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128 >> /workspace/boot.log 2>&1 && echo "torch cu128 kuruldu" >> /workspace/boot.log;; esac
 pip install -q -r ComfyUI/requirements.txt >> /workspace/boot.log 2>&1 || echo "PIP HATA" >> /workspace/boot.log
 echo "pip bitti $(date)" >> /workspace/boot.log
 M=/workspace/ComfyUI/models

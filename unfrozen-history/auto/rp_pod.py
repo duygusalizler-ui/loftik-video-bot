@@ -76,14 +76,30 @@ def pod_get(pid):
 FALLBACK = ["NVIDIA GeForce RTX 4090", "NVIDIA GeForce RTX 5090", "NVIDIA RTX A6000", "NVIDIA A40", "NVIDIA L40S"]
 
 
+def pick_image():
+    """Runpod'un kendi PyTorch imaji (makinelerde genelde onbellekte: saniyeler icinde acilir; curl/git hazir).
+    Docker Hub'dan gercekten var olan en yeni CUDA 12.8 etiketi secilir; bulunamazsa resmi pytorch imaji."""
+    try:
+        r = requests.get("https://hub.docker.com/v2/repositories/runpod/pytorch/tags",
+                         params={"page_size": 100, "ordering": "last_updated"}, timeout=30).json()
+        tags = [t["name"] for t in r.get("results", []) if "cuda12.8" in t["name"] and "py3.1" in t["name"] and "devel" in t["name"]]
+        if tags:
+            return "runpod/pytorch:" + tags[0]
+    except Exception as e:
+        log("docker hub okunamadi:", str(e)[:100])
+    return "pytorch/pytorch:2.7.1-cuda12.8-cudnn9-devel"
+
+
 def start_pod(gpu, cloud="COMMUNITY"):
     """Kalici disk yok: modeller her acilista makinenin kendi diskine iner (Runpod'un hizli agi ile ~5-15 dk).
     Boylece hangi veri merkezinde kart varsa orada, ucuz topluluk bulutunda acilabilir ve aylik disk ucreti olmaz."""
     stop_at = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    body = {"name": "kanal-fabrikasi-wan", "image": IMAGE, "gpu": {"id": gpu, "count": 1}, "cloud": cloud,
+    img = pick_image()
+    print("imaj:", img)
+    body = {"name": "kanal-fabrikasi-wan", "image": img, "gpu": {"id": gpu, "count": 1, "minCudaVersion": "12.8"}, "cloud": cloud,
             "disk": 80, "ports": ["8188/http", "8889/http"], "entrypoint": ["bash", "-c"],
-            "cmd": ["python -c \"import urllib.request as u; open('/boot.sh','wb').write(u.urlopen('" + BOOT + "').read())\" "
-                    "&& bash /boot.sh > /boot.out 2>&1; sleep infinity"], "stopAt": stop_at,
+            "cmd": ["(curl -fsSL " + BOOT + " -o /boot.sh || python3 -c \"import urllib.request as u; open('/boot.sh','wb').write(u.urlopen('"
+                    + BOOT + "').read())\") && bash /boot.sh > /boot.out 2>&1; sleep infinity"], "stopAt": stop_at,
             "restarts": {"policy": "NEVER"}}
     p = api("POST", "/pods", json=body, headers={"Idempotency-Key": str(uuid.uuid4())})
     return p["id"]
@@ -148,7 +164,9 @@ def status():
         print("UYARI: makine durmus (kurulum betigi hata verdi). rp_pod.py stop ile sil, Claude'a haber ver."); return
     miss = models_ready(s["pod"])
     if miss is None:
-        print("ComfyUI henuz acilmadi (kurulum suruyor)")
+        mins = (time.time() - s.get("started", time.time())) / 60
+        print("ComfyUI henuz acilmadi (kurulum suruyor)" + (" - 20 dk gecti, 'logs' ile bak; kayit yoksa makine takilmis olabilir"
+                                                           if mins > 20 else ""))
     else:
         left = [m for v in miss.values() for m in v]
         print("eksik modeller:", left or "YOK - hazir")
