@@ -89,6 +89,51 @@ def round3():
     print("HAZIR:", os.path.join(out, "styles3.jpg"))
 
 
+PUPPET = {
+    "P1": "stop-motion diorama film still: the people are hand-carved painted wooden marionette puppets with visible wood grain, "
+          "carved wooden faces with simple stylized features, jointed wooden hands, real stitched fabric and wool clothing; "
+          "miniature handmade set with real snow, warm golden cinematic light, shallow depth of field, highly detailed",
+    "P2": "stop-motion diorama film still: the people are hand-carved painted wooden marionette puppets with visible wood grain, "
+          "carved wooden faces with simple stylized features, jointed wooden hands, real stitched fabric and fur clothing; "
+          "miniature handmade winter set, cold icy blue and steel grey light with one warm ember-orange lantern glow, highly detailed",
+    "P3": "stop-motion diorama film still: the people are carved wooden puppets with frost on their painted wooden faces and caps, "
+          "big expressive carved eyes and moustaches like folk-art figurines, jointed wooden hands, heavy wool and fur period clothing; "
+          "miniature set, blowing snow, moody blue night light with a warm orange lantern, highly detailed",
+}
+PSCENES = [
+    "a polar explorer in a 1915 fur parka inside a small canvas tent at night, holding a tin cup by a candle, close medium shot",
+    "a 1925 Alaska dog musher on a wooden sled pulled by husky dogs across frozen sea ice under a pale sky, wide shot",
+    "an 1888 prairie schoolteacher in a long wool coat leading three small children holding a rope through a snowstorm toward a farmhouse",
+]
+
+
+def round_puppet():
+    """Tahta kukla (stop-motion) tarzi denemesi: 3 tarz x 3 sahne, tek resim + Telegram'a gonderilir (bedava Cloudflare kotasi)."""
+    out = os.path.expanduser("~/samples"); os.makedirs(out, exist_ok=True)
+    fnt = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 34)
+    g = Image.new("RGB", (448 * 3, 256 * 3))
+    for r, (k, st) in enumerate(PUPPET.items()):
+        for c, sc in enumerate(PSCENES):
+            p = os.path.join(out, f"puppet_{k}_{c}.jpg")
+            if not os.path.exists(p):
+                print("uretiliyor:", k, c, flush=True)
+                images.cf(st + ". Scene: " + sc + ". No text, no letters, no watermark, no modern objects.", p)
+            im = Image.open(p).convert("RGB").resize((448, 256))
+            if c == 0:
+                d = ImageDraw.Draw(im); d.rectangle((0, 0, 70, 44), fill=(0, 0, 0)); d.text((8, 4), k, fill=(255, 255, 255), font=fnt)
+            g.paste(im, (c * 448, r * 256))
+    dst = os.path.join(out, "puppet.jpg")
+    g.save(dst, quality=90)
+    print("HAZIR:", dst)
+    try:
+        import review
+        with open(dst, "rb") as f:
+            review.api("sendDocument", {"chat_id": review.E("TELEGRAM_CHAT_ID"), "caption": "Tahta kukla tarzı denemesi (P1/P2/P3)"}, {"document": f})
+        print("Telegram'a gonderildi")
+    except Exception as e:
+        print("Telegram'a gonderilemedi:", e)
+
+
 def main():
     out = os.path.expanduser("~/samples"); os.makedirs(out, exist_ok=True)
     tiles = []
@@ -110,4 +155,4 @@ def main():
 
 
 if __name__ == "__main__":
-    round3() if "3" in sys.argv[1:] else round2() if "2" in sys.argv[1:] else main()
+    round_puppet() if "kukla" in sys.argv[1:] else round3() if "3" in sys.argv[1:] else round2() if "2" in sys.argv[1:] else main()
