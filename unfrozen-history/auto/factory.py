@@ -81,6 +81,19 @@ def is_slot(j):
     return not p.get("buffer") or p.get("released")
 
 
+def next_release(c):
+    """Kanalin bir sonraki yayin gununun baslangici (siralama icin)."""
+    tz = ZoneInfo(c.get("tz") or "Europe/Istanbul")
+    now = dt.datetime.now(tz)
+    days = [DAYS[d.upper()[:3]] for d in c.get("days", [])] or [0]
+    sh, sm = map(int, c.get("start", "07:00").split(":"))
+    for k in range(0, 8):
+        d = (now + dt.timedelta(days=k)).replace(hour=sh, minute=sm, second=0, microsecond=0)
+        if d.weekday() in days and d > now:
+            return d
+    return now + dt.timedelta(days=7)
+
+
 def run(c, args=(), job=None):
     env = dict(os.environ, CHANNEL=c["id"], UF_DATA=c["_data"])
     if job:
@@ -156,21 +169,24 @@ def tick():
         else:
             j = new_job(c, now)
         return run(c, job=j)  # gunde tek kanal
-    # 3) yarim kalan yedek isi ilerlet (yayin gunu isleri yukarida once geldi: yedek bir kanalin yayinini geciktirmez)
+    # 3) yedekler: hazir yedegi OLMAYAN kanallar, bir sonraki yayin gunu en yakin olandan baslayarak once gelir.
+    #    Boylece her kanalin yayindan gunler once hazir, Telegram'dan kontrol edilmis bir videosu olur
+    #    (bir kanalin birikmis yedek isleri digerinin yedegini geciktirmez).
+    need = sorted((next_release(c), n, c) for n, c in enumerate(chs) if int(c.get("buffer", 1)) >= 1 and not ready_job(c))
+    for _, _, c in need:
+        j = next(iter(open_jobs(c)), None)
+        if j:
+            return run(c, job=j)
+        tz = ZoneInfo(c.get("tz") or "Europe/Istanbul")
+        now = dt.datetime.now(tz)
+        sh, sm = map(int, c.get("start", "07:00").split(":"))
+        if now.replace(hour=sh, minute=sm, second=0, microsecond=0) <= now < now.replace(hour=12, minute=0, second=0, microsecond=0):
+            return run(c, job=new_job(c, now, buffer=True))
+    # 4) kalan yarim isler (hazir yedegi olan kanalin sonraki yedekleri: or. yeniden yapilan videolar)
     for c in chs:
         j = next(iter(open_jobs(c)), None)
         if j:
             return run(c, job=j)
-    # 4) yedek: her kanalin hazirda bekleyen 1 videosu olsun (sadece 07:00-12:00 arasi baslar)
-    for c in chs:
-        if int(c.get("buffer", 1)) < 1 or ready_job(c) or open_job(c):
-            continue
-        tz = ZoneInfo(c.get("tz") or "Europe/Istanbul")
-        now = dt.datetime.now(tz)
-        sh, sm = map(int, c.get("start", "07:00").split(":"))
-        if not (now.replace(hour=sh, minute=sm, second=0, microsecond=0) <= now < now.replace(hour=12, minute=0, second=0, microsecond=0)):
-            continue
-        return run(c, job=new_job(c, now, buffer=True))
     log("bekleyen is yok")
     return 0
 
