@@ -204,7 +204,7 @@ def stop():
     print(f"makine kapatildi ({mins} dk acik kaldi).")
 
 
-def workflow(img_name, prompt, neg, w, h, seed):
+def workflow(img_name, prompt, neg, w, h, seed, length=81):
     D, L = MODELS["diffusion_models"], MODELS["loras"]
     return {
         "1": {"class_type": "UNETLoader", "inputs": {"unet_name": D[0], "weight_dtype": "default"}},
@@ -219,7 +219,7 @@ def workflow(img_name, prompt, neg, w, h, seed):
         "10": {"class_type": "VAELoader", "inputs": {"vae_name": MODELS["vae"][0]}},
         "11": {"class_type": "LoadImage", "inputs": {"image": img_name}},
         "12": {"class_type": "WanImageToVideo", "inputs": {"positive": ["8", 0], "negative": ["9", 0], "vae": ["10", 0], "start_image": ["11", 0],
-                                                         "width": w, "height": h, "length": 81, "batch_size": 1}},
+                                                         "width": w, "height": h, "length": length, "batch_size": 1}},
         "13": {"class_type": "KSamplerAdvanced", "inputs": {"model": ["5", 0], "add_noise": "enable", "noise_seed": seed, "steps": 4, "cfg": 1.0,
                                                            "sampler_name": "euler", "scheduler": "simple", "positive": ["12", 0], "negative": ["12", 1],
                                                            "latent_image": ["12", 2], "start_at_step": 0, "end_at_step": 2,
@@ -234,14 +234,14 @@ def workflow(img_name, prompt, neg, w, h, seed):
     }
 
 
-def clip(pid, img, prompt, out, w=832, h=480, neg="real human skin, realistic face, morphing, distortion, extra limbs, text, watermark, fast motion"):
+def clip(pid, img, prompt, out, w=832, h=480, length=81, neg="real human skin, realistic face, morphing, distortion, extra limbs, text, watermark, fast motion"):
     """Tek klip: gorseli yukle, is gonder, bitmesini bekle, mp4'u indir. Saniye cinsinden sureyi dondurur."""
     base = url(pid)
     with open(img, "rb") as f:
         up = requests.post(base + "/upload/image", files={"image": (os.path.basename(img), f, "image/jpeg")},
                            data={"overwrite": "true"}, timeout=120).json()
     t0 = time.time()
-    r = requests.post(base + "/prompt", json={"prompt": workflow(up["name"], prompt, neg, w, h, int(time.time()) % 2**31)}, timeout=60).json()
+    r = requests.post(base + "/prompt", json={"prompt": workflow(up["name"], prompt, neg, w, h, int(time.time()) % 2**31, length)}, timeout=60).json()
     if "prompt_id" not in r:
         raise RuntimeError("ComfyUI isi kabul etmedi: " + json.dumps(r)[:600])
     pid_ = r["prompt_id"]

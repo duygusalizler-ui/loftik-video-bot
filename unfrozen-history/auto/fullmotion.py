@@ -148,7 +148,7 @@ def main():
             pr, neg = prompt_for(job, story, i)
             tmp = f[:-4] + ".fm.mp4"
             try:
-                RP.clip(p["id"], f, pr, tmp, 832, 480, neg)
+                RP.clip(p["id"], f, pr, tmp, 832, 480, 65, neg)  # 65 kare = ~4 sn (cekimler 2-4 sn): 5 sn klibe gore ~%20 daha ucuz
                 os.replace(tmp, f[:-4] + ".mp4")
                 with lock:
                     done[0] += 1
