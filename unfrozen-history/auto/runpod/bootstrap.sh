@@ -3,7 +3,7 @@
 # Her sey kalici diskte (/workspace) durur: ilk acilista ~38 GB indirilir, sonraki acilislar hizlidir.
 # ComfyUI once baslatilir (8188); fabrika modellerin inip inmedigini ComfyUI uzerinden kontrol eder.
 set -u
-cd /workspace
+mkdir -p /workspace && cd /workspace
 echo "basladi $(date)" > /workspace/boot.log
 apt-get update -qq >/dev/null 2>&1; apt-get install -y -qq git wget ffmpeg libgl1 libglib2.0-0 >/dev/null 2>&1
 [ -d ComfyUI ] || git clone --depth 1 https://github.com/comfyanonymous/ComfyUI.git >> /workspace/boot.log 2>&1
