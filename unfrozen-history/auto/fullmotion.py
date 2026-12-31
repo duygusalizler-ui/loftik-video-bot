@@ -1,7 +1,9 @@
 """Tam hareketli video: bir isin TUM AI gorsellerini kendi Runpod GPU makinelerimizde (Wan 2.2, 480p) 5 sn'lik klibe cevirir,
 sonra videoyu yeniden kurgulatir. Klip basi ~$0.016 (L40). Arsiv fotograflari (_a) sabit kalir.
 Kullanim (arka planda):
-  CHANNEL=unfrozen python fullmotion.py <is_klasoru> [--gpus 3] [--release-today]
+  CHANNEL=unfrozen python fullmotion.py <is_klasoru> [--gpus 2] [--all] [--release-today] [--dry]
+    varsayilan: ilk 60 sn'deki tum gorseller + sonrasinda insan/hareket olan sahnelerin ana gorseli
+    --all : tum gorseller   |   --dry : sadece kac klip olacagini ve tahmini ucreti yazar (makine acmaz)
     --release-today : yedek video BUGUNUN yayin saatine verilir (fabrika bugun yeni video baslatmaz, bu videoyu bitirip yukler)
 Kaldigi yerden devam eder: klibi olan gorsel atlanir. Makineler en fazla 6 saat acik kalir, is bitince hepsi kapatilir."""
 import datetime as dt, glob, json, os, queue, sys, threading, time
@@ -20,6 +22,27 @@ def frames(job, story):
         for f in variety.beat_frames(d, i):
             if not f.endswith("_a.jpg") and os.path.exists(f):
                 out.append((i, f))
+    return out
+
+
+import re
+LIFE = re.compile(r"\b(man|men|woman|women|child|children|kid|kids|boy|girl|people|crowd|crew|family|teacher|pupils?|students?|figure|figures|"
+                  r"rider|driver|musher|doctor|nurse|sailor|soldier|explorer|farmer|mother|father|he|she|they|dogs?|horses?|husk(y|ies)|"
+                  r"cattle|pigs?|team|walk\w*|run\w*|pull\w*|climb\w*|carr(y|ies|ying)|rush\w*|fight\w*|struggl\w*|"
+                  r"wav(e|es|ing)|storm|blizzard|ship|sled|sledge|wagon|train|fire|flames?|engineers?|players?|typ(es|ing))\b", re.I)
+
+
+def pick(job, story, all_frames, head=60.0):
+    """Hangi gorseller hareketlenecek: ilk 60 sn'deki HER gorsel; sonrasinda her sahnenin sadece ana gorseli ve sadece
+    sahnede insan/hayvan/hareket varsa. Manzara, yakin detay ve nesne cekimleri kamera hareketiyle kalir."""
+    tm = jload(os.path.join(job, "timing.json"), {}) or {}
+    starts = [b[0] for b in tm.get("beats", [])]
+    out = []
+    for i, f in all_frames:
+        t0 = starts[i] if i < len(starts) else 9999
+        main = os.path.basename(f) == f"b{i:03d}.jpg"
+        if t0 < head or (main and LIFE.search(story["beats"][i].get("scene", ""))):
+            out.append((i, f))
     return out
 
 
@@ -111,18 +134,22 @@ def rerender(job, release_today):
 
 def main():
     job = sys.argv[1].rstrip("/")
-    n = int(sys.argv[sys.argv.index("--gpus") + 1]) if "--gpus" in sys.argv else 3
+    n = int(sys.argv[sys.argv.index("--gpus") + 1]) if "--gpus" in sys.argv else 2
     release_today = "--release-today" in sys.argv
     story = jload(os.path.join(job, "story.json"))
     if not story:
         sys.exit("story.json yok")
     if os.path.exists(os.path.join(job, "uploaded.json")):
         sys.exit("bu video zaten yuklenmis")
-    if release_today:  # fabrika bu sirada bugune yeni video baslatmasin: is simdiden bugunun yayinina verilir (READY de kalkar)
+    if release_today and "--dry" not in sys.argv:  # fabrika bu sirada bugune yeni video baslatmasin: is simdiden bugunun yayinina verilir (READY de kalkar)
         rerender(job, True)
         open(os.path.join(job, "FULLMOTION_RUNNING"), "w").write(str(time.time()))
-    todo = [(i, f) for i, f in frames(job, story) if not os.path.exists(f[:-4] + ".mp4")]
-    log(f"tam hareket: {len(todo)} klip uretilecek, {n} makine")
+    fr = frames(job, story) if "--all" in sys.argv else pick(job, story, frames(job, story))
+    todo = [(i, f) for i, f in fr if not os.path.exists(f[:-4] + ".mp4")]
+    log(f"tam hareket: {len(todo)} klip uretilecek (toplam {len(frames(job, story))} gorselden), {n} makine")
+    if "--dry" in sys.argv:
+        print(f"{len(todo)} klip, tahmini ~${len(todo) * 0.013 + n * 0.25:.2f} (klip ~$0.013 + makine acilisi ~$0.25/makine)")
+        return
     telegram(f"🎬 Tam hareketli video basladi: {len(todo)} klip, {n} GPU makinesi. Bitince Telegram'a haber gelir.")
     pods = open_pods(n)
     if not pods:
