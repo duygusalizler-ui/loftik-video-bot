@@ -154,6 +154,7 @@ BANNED_OBJ = [  # senaryo bu nesneleri isterse model kurala ragmen ciziyor: iste
     (r"\b(isobars?|plotted [^,.;]*|weather (lines|fronts? drawn)[^,.;]*)", "papers on a desk"),
     (r"\b(fire ?pits?|bonfires?|open fires? (on|in) the (floor|barn|ground)|fire on the (floor|ground)|fire in the barn)\b", "a cast-iron stove"),
     (r"\barrows?\b", ""),
+    (r"\b(a |the )?(company |brand )?logos?\b[^,.;]*", ""),
     (r"\b(with (the )?(names?|words?|dates?|numbers?)|reading|labell?ed|inscribed|that says|saying|showing -?\d+)\b[^,.;]*", ""),
 ]
 
@@ -185,7 +186,8 @@ def detailed(job, story, b, shot=""):
     fig = CH.get("figures")
     L = [f"SCENE: {shot}{scene}" + (f", {wx}" if wx else "") + ".",
          "STRICTLY AVOID (never draw any of these, not even small or in the background): "
-         "(1) any text, letters, numbers, writing, signs, labels, newspapers, posters, book pages with readable words, names carved on wood or crosses; "
+         "(1) any text, letters, numbers, writing, signs, labels, newspapers, posters, book pages with readable words, names carved on wood or crosses, "
+         "logos, brand names, readable text or code on screens; "
          "(2) maps, charts, diagrams, arrows, route lines, glowing lines on the ground; "
          "(3) chalkboards or blackboards; "
          + ("(4) real human faces with eyes, nose or mouth on anyone, including babies, children, statues and paintings; "
@@ -198,13 +200,14 @@ def detailed(job, story, b, shot=""):
          + ("(10) summer, green grass, green leaves or flowers; " if snow else "")
          + "(11) frames, borders, watermark, signature, collage, split screen, duplicated people.",
          ("PEOPLE: " + fig.rstrip(". ") + ". Every person, including babies, children and tiny distant figures, has the same smooth blank "
-          "faceless mannequin head. Everyone is fully dressed in heavy period clothing (wool coats, fur hats, scarves, gloves, boots). "
-          "Hands have five fingers inside gloves. Natural, believable poses; one head per body.") if fig else
+          "faceless mannequin head. Everyone is fully dressed in " + (CH.get("clothing") or ("heavy period clothing (wool coats, fur hats, scarves, "
+          "gloves, boots). Hands have five fingers inside gloves." if snow else "period-correct everyday clothing. Hands have five fingers."))
+          + " Natural, believable poses; one head per body.") if fig else
          "PEOPLE: seen from behind, in silhouette or from a distance, faces hidden by hoods, hats or shadow; fully dressed in period clothing.",
          f"TIME AND PLACE: {per}." + (f" {vb}" if vb else ""),
-         "LIGHT AND COLOUR: " + ("cold icy blue, steel grey and white, with one single warm ember-orange light (lantern, candle or stove glow) "
+         "LIGHT AND COLOUR: " + (CH.get("light") or "") + ("" if CH.get("light") else "") + ("" if CH.get("light") else ("cold icy blue, steel grey and white, with one single warm ember-orange light (lantern, candle or stove glow) "
                                  "as the focal point; soft volumetric light, deep shadows." if snow else
-                                 "moody cinematic light with one warm focal light source, deep shadows."),
+                                 "moody cinematic light with one warm focal light source, deep shadows.")),
          "OBJECTS: only objects that really existed in that year and place, each at its true real-life size; a thermometer is small and "
          "hangs on a wall; animals have correct anatomy and natural proportions.",
          "CAMERA: cinematic 16:9 film still, one clear main subject, rule of thirds, strong depth with foreground and background, sharp focus on the subject.",

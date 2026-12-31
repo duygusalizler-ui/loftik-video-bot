@@ -63,5 +63,7 @@
   "opening_sec": 12,
   "key_scenes": 3,
   "max_clips": 8
- }
+ },
+ "light": "deep teal shadows and warm amber light, the soft glow of CRT screens and monitor light as the focal point, gentle haze, rich contrast.",
+ "clothing": "period-correct clothing of that year and place (shirts, ties, sweaters, suits, lab coats, jeans as fits the scene). Hands have five fingers."
 }
