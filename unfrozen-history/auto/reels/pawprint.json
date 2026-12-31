@@ -1,96 +1,197 @@
 {
- "id": "pawprint",
- "name": "PawPrint Globe",
- "enabled": true,
- "data_dir": "~/factory-data/pawprint",
- "tz": "America/New_York",
- "slots": [
-  "12:30",
-  "16:30",
-  "20:30"
- ],
- "max_per_day": 3,
- "queue_target": 9,
- "daily_budget_usd": 5,
- "approval": true,
- "platforms": [
-  "instagram",
-  "facebook"
- ],
- "cta_word": "PAW",
- "audience": "US dog and cat owners aged 35-65: empty nesters, retirees, busy working pet moms, people buying gifts for pet lovers. They have money to spend and treat their pets like family.",
- "characters": [
-  {
-   "desc": "Grandma June, a warm grandmother in her 70s with short white curly hair and a teal cardigan, and her little old tan chihuahua",
-   "pet": "little tan chihuahua",
-   "query": "chihuahua"
-  },
-  {
-   "desc": "a retired dad in his 60s with gray hair and a red flannel shirt, and his big fluffy golden retriever",
-   "pet": "golden retriever",
-   "query": "golden retriever"
-  },
-  {
-   "desc": "a busy working mom in her late 30s with brown shoulder-length hair and a gray sweater, and her energetic young corgi",
-   "pet": "corgi",
-   "query": "corgi"
-  },
-  {
-   "desc": "an empty-nester couple in their late 50s in a cozy suburban living room, and their fluffy orange tabby cat",
-   "pet": "fluffy orange tabby cat",
-   "query": "orange cat"
-  },
-  {
-   "desc": "a young woman in her late 20s visiting her mom, with her mom's big fluffy golden retriever",
-   "pet": "golden retriever",
-   "query": "golden retriever"
-  }
- ],
- "products": [
-  {
-   "id": "pawchase",
-   "name": "PawChase Projector",
-   "price": "$44.99",
-   "shipping": "free US shipping, 30-day returns",
-   "url": "https://pawprintglobe.com",
-   "what": "a small paw-shaped puppy-head projector toy on a round white base; plugged in by USB it projects glowing rings and little moving light squirrels on the floor for dogs and cats to chase",
-   "problem": "bored, restless pets indoors (cold or rainy days, owner busy or tired), destroyed pillows, pet staring at the owner wanting play",
-   "show_rule": "In AI scenes NEVER show the projector or the projected light. The light is shown only from the real supplier video.",
-   "photos": [
-    "https://oss-cf.cjdropshipping.com/product/2026/12/03/10/b391a8d0-2bc4-48cb-90ce-1a2f469961b2_water.jpeg",
-    "https://oss-cf.cjdropshipping.com/product/2026/12/03/10/67a1d12c-c431-460f-98e8-06992c78a6ba_water.jpeg",
-    "https://oss-cf.cjdropshipping.com/product/2026/12/03/10/a4b2df7b-6fd7-401e-a5da-9230f4eb01e0_water.jpeg",
-    "https://oss-cf.cjdropshipping.com/product/2026/12/03/10/92db7704-0288-4231-8cd2-4615269cd5b4_water.jpeg"
-   ],
-   "real_videos": [
-    "https://video-cf.cjdropshipping.com/70a30100034971f281a4e7f6d74b0102/aa81c0cf0377495e9bbdf612f5aefe8b-f608dec24d91792f82e1212bb5cb905b-ld.mp4"
-   ],
-   "product_shots": [
+  "id": "pawprint",
+  "name": "PawPrint Globe",
+  "enabled": true,
+  "data_dir": "~/factory-data/pawprint",
+  "tz": "America/New_York",
+  "slots": [
+    "12:30",
+    "16:30",
+    "20:30"
+  ],
+  "max_per_day": 3,
+  "queue_target": 9,
+  "daily_budget_usd": 5,
+  "approval": true,
+  "platforms": [
+    "instagram",
+    "facebook"
+  ],
+  "cta_word": "PAW",
+  "audience": "US dog and cat owners aged 35-65: empty nesters, retirees, busy working pet moms, people buying gifts for pet lovers. They have money to spend and treat their pets like family.",
+  "characters": [
     {
-     "photo": "https://oss-cf.cjdropshipping.com/product/2026/12/03/10/92db7704-0288-4231-8cd2-4615269cd5b4_water.jpeg",
-     "motion": "The golden retriever in the background lowers its nose and walks slowly forward toward the flat glowing blue light squirrel shapes projected on the carpet on the carpet, sniffs one and gently taps a glowing ring with its front paw, tail wagging. The light squirrels and rings drift slowly across the carpet. Static camera with a very slow push-in. The projected light shapes stay flat glowing light outlines on the carpet, never real animals"
+      "desc": "Grandma June, a warm grandmother in her 70s with short white curly hair and a teal cardigan, and her little old tan chihuahua",
+      "pet": "little tan chihuahua",
+      "query": "chihuahua"
     },
     {
-     "photo": "https://oss-cf.cjdropshipping.com/product/2026/12/03/10/67a1d12c-c431-460f-98e8-06992c78a6ba_water.jpeg",
-     "motion": "The golden retriever's head follows a flat glowing light squirrel shape projected on the carpet drifting across the carpet, then it crouches playfully with its front legs down and its tail wagging. The light shapes drift slowly. Static camera. The projected light shapes stay flat glowing light outlines on the carpet, never real animals"
+      "desc": "a retired dad in his 60s with gray hair and a red flannel shirt, and his big fluffy golden retriever",
+      "pet": "golden retriever",
+      "query": "golden retriever"
     },
     {
-     "photo": "https://oss-cf.cjdropshipping.com/product/2026/12/03/10/a4b2df7b-6fd7-401e-a5da-9230f4eb01e0_water.jpeg",
-     "motion": "Very slow camera push-in toward the glowing projector in the foreground while the light squirrels and rings drift slowly across the carpet; in the background the golden retriever sniffs the floor and wags its tail. The projected light shapes stay flat glowing light outlines on the carpet, never real animals"
+      "desc": "a busy working mom in her late 30s with brown shoulder-length hair and a gray sweater, and her energetic young corgi",
+      "pet": "corgi",
+      "query": "corgi"
+    },
+    {
+      "desc": "an empty-nester couple in their late 50s in a cozy suburban living room, and their fluffy orange tabby cat",
+      "pet": "fluffy orange tabby cat",
+      "query": "orange cat"
+    },
+    {
+      "desc": "a young woman in her late 20s visiting her mom, with her mom's big fluffy golden retriever",
+      "pet": "golden retriever",
+      "query": "golden retriever"
     }
-   ]
-  }
- ],
- "motion": {
-  "model": "klingai/kling-v2-5-turbo",
-  "mode": "std"
- },
- "pet_rule": "Exactly ONE pet in every shot: the character's own pet named above, always the same animal. Never a second animal, never another breed or species.",
- "stock": true,
- "library_motion": {
-  "model": "klingai/kling-v2-5-turbo",
-  "mode": "std"
- },
- "library_budget_usd": 3,
- "library_max_clip_usd": 0.5
+  ],
+  "products": [
+    {
+      "id": "pawchase",
+      "name": "PawChase Projector",
+      "price": "$44.99",
+      "shipping": "free US shipping, 30-day returns",
+      "url": "https://pawprintglobe.com",
+      "what": "a small paw-shaped puppy-head projector toy on a round white base; plugged in by USB it projects glowing rings and little moving light squirrels on the floor for dogs and cats to chase",
+      "problem": "bored, restless pets indoors (cold or rainy days, owner busy or tired), destroyed pillows, pet staring at the owner wanting play",
+      "show_rule": "In AI scenes NEVER show the projector or the projected light. The light is shown only from the real supplier video.",
+      "photos": [
+        "https://oss-cf.cjdropshipping.com/product/2026/12/03/10/b391a8d0-2bc4-48cb-90ce-1a2f469961b2_water.jpeg",
+        "https://oss-cf.cjdropshipping.com/product/2026/12/03/10/67a1d12c-c431-460f-98e8-06992c78a6ba_water.jpeg",
+        "https://oss-cf.cjdropshipping.com/product/2026/12/03/10/a4b2df7b-6fd7-401e-a5da-9230f4eb01e0_water.jpeg",
+        "https://oss-cf.cjdropshipping.com/product/2026/12/03/10/92db7704-0288-4231-8cd2-4615269cd5b4_water.jpeg"
+      ],
+      "real_videos": [
+        "https://video-cf.cjdropshipping.com/70a30100034971f281a4e7f6d74b0102/aa81c0cf0377495e9bbdf612f5aefe8b-f608dec24d91792f82e1212bb5cb905b-ld.mp4"
+      ],
+      "product_shots": [
+        {
+          "photo": "https://oss-cf.cjdropshipping.com/product/2026/12/03/10/92db7704-0288-4231-8cd2-4615269cd5b4_water.jpeg",
+          "motion": "The golden retriever in the background lowers its nose and walks slowly forward toward the flat glowing blue light squirrel shapes projected on the carpet on the carpet, sniffs one and gently taps a glowing ring with its front paw, tail wagging. The light squirrels and rings drift slowly across the carpet. Static camera with a very slow push-in. The projected light shapes stay flat glowing light outlines on the carpet, never real animals"
+        },
+        {
+          "photo": "https://oss-cf.cjdropshipping.com/product/2026/12/03/10/67a1d12c-c431-460f-98e8-06992c78a6ba_water.jpeg",
+          "motion": "The golden retriever's head follows a flat glowing light squirrel shape projected on the carpet drifting across the carpet, then it crouches playfully with its front legs down and its tail wagging. The light shapes drift slowly. Static camera. The projected light shapes stay flat glowing light outlines on the carpet, never real animals"
+        },
+        {
+          "photo": "https://oss-cf.cjdropshipping.com/product/2026/12/03/10/a4b2df7b-6fd7-401e-a5da-9230f4eb01e0_water.jpeg",
+          "motion": "Very slow camera push-in toward the glowing projector in the foreground while the light squirrels and rings drift slowly across the carpet; in the background the golden retriever sniffs the floor and wags its tail. The projected light shapes stay flat glowing light outlines on the carpet, never real animals"
+        }
+      ]
+    },
+    {
+      "id": "snugglepup",
+      "name": "Heartbeat Snuggle Pup",
+      "price": "$24.99",
+      "shipping": "free US shipping, 30-day returns",
+      "url": "https://pawprintglobe.com",
+      "what": "a soft tan plush puppy toy with a small heartbeat device inside that gently pulses like a mother's heartbeat, so a new puppy feels less alone in the crate at night",
+      "problem": "a new puppy crying and whining alone in the crate at night, the owner exhausted and sleepless",
+      "audience": "US dog lovers aged 35-65 who just brought home a new puppy or are buying one for family: empty nesters, retirees, grandparents gifting a puppy to grandkids. They have money to spend and want the puppy to settle in calmly.",
+      "characters": [
+        {
+          "desc": "a retired couple in their 60s and their new golden retriever puppy",
+          "pet": "golden retriever puppy",
+          "query": "puppy"
+        },
+        {
+          "desc": "Grandma June, a warm grandmother in her 70s with short white curly hair, and her new little puppy",
+          "pet": "puppy",
+          "query": "puppy"
+        },
+        {
+          "desc": "a busy mom in her late 30s and the family's new puppy",
+          "pet": "puppy",
+          "query": "puppy"
+        }
+      ],
+      "stock_q": {
+        "problem": [
+          "puppy crying",
+          "sad puppy alone",
+          "puppy in crate",
+          "puppy whining",
+          "lonely puppy at night",
+          "puppy looking sad indoors"
+        ],
+        "reaction": [
+          "puppy sleeping",
+          "sleeping puppy cuddling toy",
+          "puppy sleeping with toy",
+          "puppy asleep in bed",
+          "sleepy puppy",
+          "puppy cuddling stuffed animal"
+        ]
+      },
+      "qc_desc": "a puppy sleeping or snuggling with a soft tan plush puppy toy that has long brown ears and a small red heart. The plush toy is intended.",
+      "qc_obj": "the plush toy",
+      "final_note": "A soft tan plush puppy toy with a small red heart is the real product and is intended.",
+      "keep": "Keep the plush toy exactly the same shape and color; it lies still.",
+      "story": "then cuts to clips of a {pet} falling asleep cuddled up to the plush heartbeat puppy.\nThe story: the new puppy cries alone at night and the owner can't sleep (the problem), then the heartbeat plush calms it and everyone sleeps.",
+      "hook_ex": "\"Our new puppy cried every single night\", \"Night three and nobody had slept\"",
+      "sol_ex": "\"Now she sleeps all night long\"",
+      "score_desc": "a soft plush puppy toy with a heartbeat device inside that calms a new puppy at night",
+      "wow": "puppy falling asleep on the plush",
+      "photos": [
+        "https://cf.cjdropshipping.com/1617417362033.jpg",
+        "https://cf.cjdropshipping.com/1617417362042.jpg",
+        "https://cf.cjdropshipping.com/17041536/1742069724843479040.jpg"
+      ],
+      "product_shots": [
+        {
+          "photo": "https://cf.cjdropshipping.com/1617417362033.jpg",
+          "motion": "lib"
+        },
+        {
+          "photo": "https://cf.cjdropshipping.com/17041536/1742069724843479040.jpg",
+          "motion": "lib"
+        }
+      ],
+      "lib": {
+        "dog": [
+          "The puppy slowly snuggles closer to the plush toy, gives a small sigh and closes its eyes. Static camera with a very slow push-in",
+          "The sleepy puppy rests its chin on the plush toy, its breathing slows and its eyelids droop until it falls asleep. Static camera",
+          "The puppy nuzzles its nose into the plush toy's soft fur, curls up tighter around it and settles down calmly. Slow gentle push-in",
+          "The puppy lifts its head for a moment, then lays it back down on the plush toy and relaxes completely. Static camera",
+          "The puppy's ear twitches once as it lies cuddled against the plush toy, then it sinks into a deep peaceful sleep. Static camera"
+        ],
+        "dog_frames": [
+          {
+            "photo": "https://cf.cjdropshipping.com/1617417362033.jpg",
+            "prompt": "A small golden retriever puppy curled up asleep in a cozy dog bed inside a wire crate at night, hugging the exact plush toy from the reference photo: a soft tan plush puppy with long floppy brown ears, closed sleepy eyes and a small red heart between its front paws, its chin resting on the plush."
+          },
+          {
+            "photo": "https://cf.cjdropshipping.com/17041536/1742069724843479040.jpg",
+            "prompt": "A tiny beagle puppy lying on a soft gray blanket in a dog bed, snuggled against the exact plush toy from the reference photo: a soft tan plush puppy with long floppy brown ears, closed sleepy eyes and a small red heart between its front paws, warm lamp light."
+          },
+          {
+            "photo": "https://cf.cjdropshipping.com/1617417362033.jpg",
+            "prompt": "A fluffy cream-colored puppy lying on a cozy bed with a knitted blanket, cuddling the exact plush toy from the reference photo: a soft tan plush puppy with long floppy brown ears, closed sleepy eyes and a small red heart between its front paws, soft evening light."
+          },
+          {
+            "photo": "https://cf.cjdropshipping.com/17041536/1742069724843479040.jpg",
+            "prompt": "A small chocolate labrador puppy sleeping in a round plush dog bed, curled around the exact plush toy from the reference photo: a soft tan plush puppy with long floppy brown ears, closed sleepy eyes and a small red heart between its front paws, dim cozy bedroom light."
+          },
+          {
+            "photo": "https://cf.cjdropshipping.com/1617417362033.jpg",
+            "prompt": "A little black and white puppy resting its head on the exact plush toy from the reference photo: a soft tan plush puppy with long floppy brown ears, closed sleepy eyes and a small red heart between its front paws inside a crate with a soft blanket, nighttime, warm light."
+          }
+        ],
+        "suffix": "The plush toy keeps exactly the same shape and colors and lies still. Exactly one real puppy."
+      }
+    }
+  ],
+  "motion": {
+    "model": "klingai/kling-v2-5-turbo",
+    "mode": "std"
+  },
+  "pet_rule": "Exactly ONE pet in every shot: the character's own pet named above, always the same animal. Never a second animal, never another breed or species.",
+  "stock": true,
+  "library_motion": {
+    "model": "klingai/kling-v2-5-turbo",
+    "mode": "std"
+  },
+  "library_budget_usd": 3,
+  "library_max_clip_usd": 0.5
 }

@@ -132,26 +132,42 @@ Ignore normal motion blur and small changes in pose. Return ONLY JSON:
 NEG = ("text, letters, logo, watermark, extra legs, extra paws, extra tail, merged animals, deformed face, morphing, melting, distortion, "
        "fast motion, running, jumping, camera shake, glowing lights, light pattern, projector, cartoon, slow start")
 ASK_GRID_P = """This picture is a 2x2 grid of 4 consecutive frames from a short video, 0.25 seconds apart, numbered
-1 = top-left, 2 = top-right, 3 = bottom-left, 4 = bottom-right. It shows a puppy-shaped toy projector on a white base in the foreground
-projecting glowing rings and light squirrels on a carpet, and a pet. The glowing light shapes are intended.
+1 = top-left, 2 = top-right, 3 = bottom-left, 4 = bottom-right. It shows {qc_desc}
 Check EVERY frame carefully, like a strict video editor, for CLEAR defects a viewer would notice:
 - "anatomy": the pet with extra, missing, merged or melting legs, paws, tails, heads, eyes or ears; a deformed face
-- "morph": the projector changing shape, size or color, growing extra parts or melting; the pet changing breed, species or size;
+- "morph": {qc_obj} changing shape, size or color, growing extra parts or melting; the pet changing breed, species or size;
   objects appearing or melting
 - "duplicate": two pets or two copies of the same animal
 - "text": readable text, letters, logos or watermarks
 - "glitch": smeared, warped, doubled or broken areas
-Ignore motion blur and the light shapes moving. Return ONLY JSON:
+Ignore motion blur and intended product motion. Return ONLY JSON:
 {{"bad": [frame numbers with defects], "defects": [{{"frame": 2, "type": "anatomy", "detail": "..."}}]}}"""
 ASK_FINAL = """This picture is a 2x2 grid of 4 frames from a finished fast-cut pet video, 0.25 seconds apart, numbered 1 = top-left,
 2 = top-right, 3 = bottom-left, 4 = bottom-right. Frames may come from DIFFERENT shots (hard cuts): that is intended, never report it.
-Glowing rings and little light animals on a gray floor are the real product footage and are intended.
+{final_note}
 Check EVERY frame on its own, like a strict video editor, for CLEAR defects a viewer would notice:
 - "anatomy": extra, missing, merged or melting legs, paws, tails, heads, eyes, ears, hands or fingers; a deformed face
 - "text": readable text, letters, logos or watermarks
 - "glitch": smeared, warped, doubled or broken areas
 Ignore motion blur. Return ONLY JSON: {{"bad": [frame numbers with defects], "defects": [{{"frame": 2, "type": "anatomy", "detail": "..."}}]}}"""
 STEP = 0.25  # QC ajaninin kare araligi (sn)
+P_DEFAULT = {  # urun bazli metinler; urun json'unda ayni anahtar varsa o kullanilir (varsayilan: PawChase)
+    "qc_desc": "a puppy-shaped toy projector on a white base in the foreground projecting glowing rings and light squirrels on a "
+               "carpet, and a pet. The glowing light shapes are intended.",
+    "qc_obj": "the projector",
+    "final_note": "Glowing rings and little light animals on a gray floor are the real product footage and are intended.",
+    "keep": "Keep the projector exactly the same shape and color, it does not move.",
+    "story": "then cuts to real clips of the product with a {pet} playing with its light.\nThe story: the pet is bored and restless at "
+             "home (the problem), then the product fixes it.",
+    "hook_ex": '"My dog was bored out of his mind", "He gave me this look every single day"',
+    "sol_ex": '"Now he chases these every night"',
+    "score_desc": "a puppy-shaped projector toy that projects glowing light shapes on the floor for pets to chase",
+    "wow": "pet + light",
+}
+
+
+def pt(product, key):
+    return (product or {}).get(key) or P_DEFAULT[key]
 
 
 # ---------------------------------------------------------------- yardimcilar
@@ -229,14 +245,14 @@ def fix_hook(hook):
 STOCK_PLAN = """You are a short-form social media expert making an organic Instagram Reel (about 10 seconds, vertical, fast cuts) for the
 pet store "{name}". Audience: {audience}
 Product: {what}. Price {price}, {shipping}.
-The video opens with REAL stock footage, then cuts to real clips of the product with a {pet} playing with its light.
+The video opens with REAL stock footage, {story}
 Clip A (first 3-4 s) shows: "{desc1}". Clip B (next 2 s) shows: "{desc2}".
-The story: the pet is bored and restless at home (the problem), then the product fixes it. Write on-screen story text that never
+Write on-screen story text that never
 contradicts what these clips show (never describe an action that is not in the clip), 3 lines,
 each 3-7 words, complete natural sentences a real American pet owner would write, no price, no emojis:
-  "hook" (over clip A: a strong scroll-stopping curiosity line about the pet's boredom, e.g. "My dog was bored out of his mind",
-  "He gave me this look every single day"), "turn" (over clip B, the funny or emotional moment), "solution" (when the product appears,
-  about the pet, not the brand name, e.g. "Now he chases these every night").
+  "hook" (over clip A: a strong scroll-stopping curiosity line about the problem, e.g. {hook_ex}),
+  "turn" (over clip B, the funny or emotional moment), "solution" (when the product appears,
+  about the pet, not the brand name, e.g. {sol_ex}).
 Do NOT reuse or closely copy these recent hooks: {recent}
 "caption": 70-110 words, natural American English, speaks to the problem, explains how the product helps (only true facts from the
 product line above, no fake claims, no fake reviews), states the price {price} and {shipping} openly, says the link is in the bio,
@@ -277,11 +293,11 @@ def pexels(query):
     return r.json().get("videos") or []
 
 
-def stock_pick(job, n, kind, q, rnd):
+def stock_pick(job, n, kind, q, rnd, sq=None):
     """Pexels'ten (ucretsiz, ticari kullanima acik) dikey gercek video secer; daha once kullanilanlari atlar."""
     s = state()
     used = set(s.get("stock_used", []))
-    queries = [x.format(q=q) for x in STOCK_Q[kind]]
+    queries = [x.format(q=q) for x in ((sq or {}).get(kind) or STOCK_Q[kind])]
     rnd.shuffle(queries)
     for qq in queries:
         try:
@@ -351,6 +367,9 @@ def build_library(n_dog=5, n_cat=3, product_id=None):
     ps = prod.get("product_shots") or []
     if not ps:
         raise RuntimeError(f"{prod['id']}: product_shots (gercek urun fotograflari + hareket) eksik")
+    lc = prod.get("lib") or {}
+    if lc:  # urunun kendi kutuphane tarifi: hareketler, ek cumle, ilk kare (urun fotografi referansli uretilmis gorsel)
+        return build_library_custom(prod, lc, n_dog, n_cat)
     dog_moves = [sh["motion"] for sh in ps] + [
         "The golden retriever crouches playfully with its front legs down and tail wagging, watching the flat glowing light shapes "
         "drift across the carpet, then pounces softly onto one with both front paws. Static camera",
@@ -369,7 +388,7 @@ def build_library(n_dog=5, n_cat=3, product_id=None):
         if (pet, mv) in have:
             continue
         lm = {"model": "klingai/kling-v3", "mode": "pro", **(CFG.get("library_motion") or {})}
-        lib_spent = sum(float(e.get("cost", 0)) for e in idx)
+        lib_spent = sum(float(e.get("cost", 0)) for e in idx if e.get("product", "pawchase") == prod["id"])
         if lib_spent >= float(CFG.get("library_budget_usd", 15)):
             log(f"kutuphane butcesi doldu (${lib_spent:.2f})")
             break
@@ -410,6 +429,73 @@ def build_library(n_dog=5, n_cat=3, product_id=None):
     return idx
 
 
+def build_library_custom(prod, lc, n_dog, n_cat):
+    idx = lib_index()
+    lm = {"model": "klingai/kling-v3", "mode": "pro", **(CFG.get("library_motion") or {})}
+    plan = []
+    for pet, n in (("dog", n_dog), ("cat", n_cat)):
+        mv = lc.get(pet) or []
+        fr = lc.get(pet + "_frames") or []
+        if not mv or not fr:
+            continue
+        plan += [(pet, fr[k % len(fr)], mv[k % len(mv)], k) for k in range(n)]
+    have = {(e["pet"], e["motion"]) for e in idx if e.get("product") == prod["id"]}
+    for pet, fr, mv, k in plan:
+        if (pet, mv) in have:
+            continue
+        spent = sum(float(e.get("cost", 0)) for e in idx if e.get("product") == prod["id"])
+        if spent >= float(CFG.get("library_budget_usd", 15)):
+            log(f"kutuphane butcesi doldu ({prod['id']} ${spent:.2f})")
+            break
+        name = f"{prod['id']}_{pet}{len([e for e in idx if e['pet'] == pet and e.get('product') == prod['id']]) + 1:02d}"
+        img = os.path.join(LIB, name + ".jpg")
+        if not os.path.exists(img):
+            ref = os.path.join(LIB, name + "_ref.jpg")
+            download(fr["photo"], ref)
+            for a in range(3):
+                used_ref = cf_image(fr["prompt"] + " Photorealistic vertical smartphone photo, cozy warm home light, sharp focus, "
+                                    "realistic anatomy, exactly one animal, no text, no logos.", img, ref=ref, seed=1000 + k * 7 + a)
+                probs = check_img(img, fr["prompt"], allow_product=True)
+                log(f"kutuphane {name}: ilk kare {'referansli' if used_ref else 'referanssiz'}, sorunlar: {probs or 'yok'}")
+                if not probs:
+                    break
+                os.remove(img)
+            if not os.path.exists(img):
+                continue
+        full = mv + ". " + lc.get("suffix", "") + " The movement starts immediately. Slow, natural, realistic movement only."
+        ok = None
+        for a in range(2):
+            out = os.path.join(LIB, f"{name}.mp4")
+            try:
+                cost = wiro_clip(img, full, out, lm["model"], lm["mode"])
+                add_spent(cost)
+                log(f"kutuphane {name}: {lm['model']} {lm['mode']} klip ucreti ${cost:.3f}")
+                if cost > float(CFG.get("library_max_clip_usd", 2.0)):
+                    log("klip ucreti beklenenden yuksek, kutuphane durduruldu (library_max_clip_usd)")
+                    idx.append({"file": "", "pet": "", "motion": "", "cost": cost, "skip": True, "product": prod["id"]})
+                    jsave(os.path.join(LIB, "lib.json"), idx)
+                    return idx
+            except RuntimeError as e:
+                log(f"kutuphane {name}: {str(e)[:150]}")
+                continue
+            qi = inspect(out, "", out[:-4] + "_qc", product=True, prod=prod)
+            w = windows(qi["good"], n=3)
+            log(f"kutuphane {name}: {sum(qi['good'])}/{qi['n']} kare temiz, pencere {w}")
+            if len(w) >= 2:
+                ok = {"file": out, "pet": pet, "photo": fr["photo"], "motion": mv, "wins": w, "used": 0, "product": prod["id"],
+                      "cost": cost, "model": lm["model"] + ":" + lm["mode"]}
+                break
+            os.remove(out)
+        if ok:
+            idx.append(ok)
+            jsave(os.path.join(LIB, "lib.json"), idx)
+            import shutil
+            shutil.rmtree(out[:-4] + "_qc", ignore_errors=True)
+    n = [e for e in idx if e.get("product") == prod["id"] and e.get("file")]
+    log(f"kutuphane {prod['id']}: {len([e for e in n if e['pet'] == 'dog'])} kopek, {len([e for e in n if e['pet'] == 'cat'])} kedi klibi")
+    return idx
+
+
 def lib_pick(pet_kind, n=2, product_id="pawchase"):
     idx = [e for e in lib_index() if e["pet"] == pet_kind and e.get("product", "pawchase") == product_id and os.path.exists(e["file"])]
     if len(idx) < n:
@@ -437,7 +523,7 @@ def make_plan(job, product):
     k = int(s.get("rot", 0))
     s["rot"] = k + 1
     save_state(s)
-    chars = CFG.get("characters") or ["a pet owner and their dog"]
+    chars = product.get("characters") or CFG.get("characters") or ["a pet owner and their dog"]
     ch = chars[k % len(chars)]
     character = ch["desc"] if isinstance(ch, dict) else ch
     pet = ch.get("pet", "golden retriever") if isinstance(ch, dict) else "golden retriever"
@@ -447,8 +533,11 @@ def make_plan(job, product):
     if stock:
         rnd = random.Random(code(job))
         q = ch.get("query", pet) if isinstance(ch, dict) else pet
-        sa, sb = stock_pick(job, 1, "problem", q, rnd), stock_pick(job, 2, "reaction", q, rnd)
-        pl = gemini("Return only JSON.", STOCK_PLAN.format(name=CFG["name"], audience=CFG.get("audience", ""), what=product["what"],
+        sq = product.get("stock_q")
+        sa, sb = stock_pick(job, 1, "problem", q, rnd, sq), stock_pick(job, 2, "reaction", q, rnd, sq)
+        pl = gemini("Return only JSON.", STOCK_PLAN.format(name=CFG["name"], audience=product.get("audience") or CFG.get("audience", ""),
+                    what=product["what"], story=pt(product, "story").format(pet=pet), hook_ex=pt(product, "hook_ex"),
+                    sol_ex=pt(product, "sol_ex"),
                     price=product["price"], shipping=product.get("shipping", ""), pet=pet, desc1=sa["image"], desc2=sb["image"],
                     recent="; ".join(h for h in recent if h) or "none", cta=CFG.get("cta_word", "PAW")), 0.8)
         if not (pl.get("hook") and pl.get("caption")):
@@ -495,6 +584,8 @@ def make_plan(job, product):
         jsave(p, pl)
         log(f"reel plan: {pl['hook']} ({angle}) + kutuphaneden {len(libp)} urun klibi")
         return pl
+    if product.get("lib"):
+        raise RuntimeError(f"{product['id']}: {kind} kutuphane klibi yok (reels.py library ... {product['id']})")
     golden = "golden" in pet.lower()
     pet_moves = ["The {pet} walks into the frame from the left side, sniffs a flat glowing light squirrel shape on the carpet and "
                  "gently pats it with its front paw",
@@ -560,11 +651,12 @@ def product_frame(url, out, nodog=False, size="720:1280"):
     return out
 
 
-def check_img(path, scene):
+def check_img(path, scene, allow_product=False):
     import qc
     res = qc.vision(path, ASK.format(scene=scene[:300]))
+    types = ("anatomy", "text", "glitch") if allow_product else ("anatomy", "text", "glitch", "product")
     return [f"{d.get('type')}: {d.get('detail', '')}" for d in res.get("defects", []) if isinstance(d, dict)
-            and d.get("type") in ("anatomy", "text", "glitch", "product")]
+            and d.get("type") in types]
 
 
 def scene_image(job, i, shot, anchor=None):
@@ -645,7 +737,7 @@ def jumps(fl):
         return set()
 
 
-def inspect(video, scene, fdir, final=False, product=False):
+def inspect(video, scene, fdir, final=False, product=False, prod=None):
     """Ajan: videoyu 0.25 sn arayla kare kare izler. Doner: her karenin iyi/kotu listesi + bulunan hatalar."""
     import qc
     fl = frames(video, fdir)
@@ -659,7 +751,9 @@ def inspect(video, scene, fdir, final=False, product=False):
         grid = os.path.join(fdir, f"grid{g // 4:03d}.jpg")
         ff(["-i", grp[0], "-i", grp[1], "-i", grp[2], "-i", grp[3], "-filter_complex",
             "[0:v][1:v]hstack[a];[2:v][3:v]hstack[b];[a][b]vstack", "-q:v", "3", grid])
-        res = qc.vision(grid, ASK_FINAL if final else ASK_GRID_P if product else ASK_GRID.format(scene=scene[:300]))
+        res = qc.vision(grid, ASK_FINAL.format(final_note=pt(prod, "final_note")) if final else
+                        ASK_GRID_P.format(qc_desc=pt(prod, "qc_desc"), qc_obj=pt(prod, "qc_obj")) if product
+                        else ASK_GRID.format(scene=scene[:300]))
         if res.get("unchecked"):
             unchecked += 1
         for b in res.get("bad") or []:
@@ -677,8 +771,7 @@ def inspect(video, scene, fdir, final=False, product=False):
         for k in sorted(bad)[:12]:
             big = os.path.join(fdir, f"big{k:04d}.jpg")
             ff(["-ss", f"{k * STEP:.2f}", "-i", video, "-frames:v", "1", "-vf", "scale=720:-2", "-q:v", "2", big])
-            r = qc.vision(big, ASK.format(scene="a frame of a pet video") + "\nGlowing rings and light shapes on the floor and a "
-                          "puppy-shaped projector are intended: never report them.")
+            r = qc.vision(big, ASK.format(scene="a frame of a pet video") + "\n" + pt(prod, "final_note") + " Never report the product.")
             if any(isinstance(d, dict) and d.get("type") in ("anatomy", "text", "glitch") for d in r.get("defects", [])):
                 conf.add(k)
         notes = [n for n in notes if any(abs(float(n.split("s ")[0]) - k * STEP) < 0.01 for k in conf)]
@@ -724,7 +817,7 @@ def scene_clip(job, i, shot, img):
         if not os.path.exists(out):
             if spent_today() >= float(CFG.get("daily_budget_usd", 5)):
                 raise RuntimeError(f"gunluk butce doldu (${spent_today():.2f})")
-            keep = ("Keep the projector exactly the same shape and color, it does not move." if shot.get("role", "").startswith("product")
+            keep = (pt(CUR.get("product"), "keep") if shot.get("role", "").startswith("product")
                     else "Keep the exact same people, animal and room.")
             try:
                 add_spent(wiro_clip(img, shot["motion"] + ". The movement starts immediately. Slow, natural, realistic movement only. " + keep, out))
@@ -733,7 +826,7 @@ def scene_clip(job, i, shot, img):
                     log(f"klip {i}: {str(e)[:150]}")
                     continue
                 raise
-        qi = inspect(out, shot["image"], out[:-4] + "_qc", product=shot.get("role", "").startswith("product"))
+        qi = inspect(out, shot["image"], out[:-4] + "_qc", product=shot.get("role", "").startswith("product"), prod=CUR.get("product"))
         wins = windows(qi["good"], n=3 if shot.get("role", "").startswith("product") else 2)
         info = {"wins": wins, "notes": qi["notes"][:12], "unchecked": qi["unchecked"], "try": a + 1}
         log(f"klip {i} ({shot.get('role')}): {sum(qi['good'])}/{qi['n']} kare temiz, pencere {wins}")
@@ -907,7 +1000,7 @@ def render(job, pl, product):
         raw = os.path.join(job, "raw.mp4")
         ff(["-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", raw])
         # son kontrol: biten videoyu (yazisiz) ajan bastan sona kare kare izler; hatali kesit havuzdan cikarilir, kurgu yenilenir
-        qi = inspect(raw, "a short pet video: " + pl["shots"][0]["image"][:150], os.path.join(job, "final_qc"), final=True)
+        qi = inspect(raw, "a short pet video: " + pl["shots"][0]["image"][:150], os.path.join(job, "final_qc"), final=True, prod=product)
         bounds, acc = [], 0.0
         for src, t0, ln, role in seq:
             bounds.append((acc, acc + ln, src, t0, role))
@@ -968,10 +1061,10 @@ def render(job, pl, product):
 SCORE = """You are a viral short-form video strategist for pet products on Instagram Reels and TikTok (US audience, 35-65, pet owners
 with money to spend). The picture is a contact sheet of 12 frames, left to right, top to bottom, from a {sec:.0f}-second vertical Reel.
 On-screen story text: 1) "{hook}" 2) "{turn}" 3) "{solution}" then "Comment PAW for the link".
-Product: a puppy-shaped projector toy that projects glowing light shapes on the floor for pets to chase. Price {price}.
+Product: {pdesc}. Price {price}.
 Score strictly and honestly, like a professional who has seen thousands of viral and failed pet Reels. Most average videos score 40-60.
 Criteria (0-10 each): "stop" = first frame stops the scroll; "problem" = the problem is instantly clear without sound;
-"wow" = the product's wow moment (pet + light) is clearly visible; "story" = the text lines tell a natural, curious little story;
+"wow" = the product's wow moment ({wow}) is clearly visible; "story" = the text lines tell a natural, curious little story;
 "comment" = something makes people comment or tag a friend; "pace" = fast varied cuts, no boring frames; "trust" = looks real,
 nothing fake or broken; "cta" = clear ending that drives action.
 Return ONLY JSON: {{"stop": n, "problem": n, "wow": n, "story": n, "comment": n, "pace": n, "trust": n, "cta": n,
@@ -987,7 +1080,7 @@ def viral_score(job, pl, product):
     sheet = os.path.join(job, "score.jpg")
     ff(["-i", f, "-vf", f"fps={12 / max(d, 1):.4f},scale=270:-2,tile=4x3", "-frames:v", "1", "-q:v", "3", sheet])
     res = qc.vision(sheet, SCORE.format(sec=d, hook=pl.get("hook", ""), turn=pl.get("turn", ""), solution=pl.get("solution", ""),
-                                        price=product.get("price", "")))
+                                        price=product.get("price", ""), pdesc=pt(product, "score_desc"), wow=pt(product, "wow")))
     vals = []
     for k in KEYS:
         try:
@@ -1175,11 +1268,17 @@ def produce_lock():
     _PLOCK = f
 
 
+CUR = {}
+
+
 def produce(product_id=None):
     produce_lock()
     prods = list(CFG.get("products", []))
     if product_id:
         prods = [p for p in prods if p["id"] == product_id]
+    if not product_id:  # kendi kutuphanesi olmasi gereken urun, kutuphanesi hazir olana kadar siraya girmez
+        prods = [p for p in prods if not p.get("lib") or len([e for e in lib_index() if e.get("product") == p["id"]
+                                                               and os.path.exists(e.get("file") or "")]) >= 2]
     if not prods:
         raise RuntimeError("uretilecek urun yok (reels/<isim>.json -> products)")
     job = next((j for j in jobs() if status_of(j) == "URETIMDE"), None)
@@ -1200,6 +1299,7 @@ def produce(product_id=None):
         jsave(os.path.join(job, "meta.json"), {"product": prods[len(jobs()) % len(prods)]["id"]})
     meta = jload(os.path.join(job, "meta.json"), {}) or {}
     product = next((p for p in prods if p["id"] == meta.get("product")), prods[0])
+    CUR["product"] = product
     try:
         pl = make_plan(job, product)
         render(job, pl, product)
