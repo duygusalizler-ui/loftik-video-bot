@@ -19,7 +19,12 @@ echo "kart: $(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | he
 TCU=$(python -c "import torch;print(torch.version.cuda)" 2>/dev/null)
 echo "torch cuda: $TCU" >> /workspace/boot.log
 case "$CC:$TCU" in 1[2-9]*:12.[0-7]*|1[2-9]*:) pip install -q --upgrade torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128 >> /workspace/boot.log 2>&1 && echo "torch cu128 kuruldu" >> /workspace/boot.log;; esac
-pip install -q -r ComfyUI/requirements.txt >> /workspace/boot.log 2>&1 || echo "PIP HATA" >> /workspace/boot.log
+# imajdaki PyTorch/Triton kartin surucusuyle uyumlu: ComfyUI paketleri kurulurken bunlar DEGISMESIN
+# (aksi halde pip yeni bir torch indirip CUDA'yi bozuyordu: "0 active drivers")
+pip freeze 2>/dev/null | grep -iE '^(torch|torchvision|torchaudio|triton|nvidia-[a-z0-9-]+)==' > /workspace/pins.txt
+echo "sabitlenen: $(wc -l < /workspace/pins.txt) paket" >> /workspace/boot.log
+pip install -q -r ComfyUI/requirements.txt -c /workspace/pins.txt >> /workspace/boot.log 2>&1 || echo "PIP HATA" >> /workspace/boot.log
+python -c "import torch;print('torch', torch.__version__, 'cuda', torch.version.cuda, 'gpu', torch.cuda.is_available())" >> /workspace/boot.log 2>&1
 echo "pip bitti $(date)" >> /workspace/boot.log
 M=/workspace/ComfyUI/models
 mkdir -p $M/diffusion_models $M/loras $M/text_encoders $M/vae $M/../input
