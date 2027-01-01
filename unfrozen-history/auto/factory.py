@@ -43,7 +43,8 @@ def open_job(c):
 
 
 def ready_job(c):
-    return next((j for j in jobs(c) if os.path.exists(os.path.join(j, "READY")) and not os.path.exists(os.path.join(j, "DONE"))), None)
+    return next((j for j in jobs(c) if os.path.exists(os.path.join(j, "READY")) and not os.path.exists(os.path.join(j, "DONE"))
+                 and not os.path.exists(os.path.join(j, "HOLD"))), None)  # HOLD: elle bekletilen video, yayina verilmez
 
 
 def plan(j):
@@ -74,7 +75,7 @@ def week_count(c):
 
 def open_jobs(c):
     return [j for j in jobs(c) if not os.path.exists(os.path.join(j, "DONE")) and not os.path.exists(os.path.join(j, "READY"))
-            and not os.path.exists(os.path.join(j, "FULLMOTION_RUNNING"))]  # klipleri GPU'da uretiliyor: bitene kadar dokunma
+            and not os.path.exists(os.path.join(j, "FULLMOTION_RUNNING")) and not os.path.exists(os.path.join(j, "HOLD"))]  # klipleri GPU'da uretiliyor: bitene kadar dokunma
 
 
 def is_slot(j):
@@ -223,7 +224,8 @@ def status():
               f" bu hafta={week_count(c)}/{c.get('max_per_week', 2)}")
         print("   yarim is:", j or "yok")
         for x in jobs(c)[-5:]:
-            st = open(os.path.join(x, "DONE")).read().strip() if os.path.exists(os.path.join(x, "DONE")) else \
+            st = "BEKLETILIYOR" if os.path.exists(os.path.join(x, "HOLD")) and not os.path.exists(os.path.join(x, "DONE")) else \
+                open(os.path.join(x, "DONE")).read().strip() if os.path.exists(os.path.join(x, "DONE")) else \
                 ("YEDEK HAZIR" if os.path.exists(os.path.join(x, "READY")) else ("yedek uretiliyor" if plan(x).get("buffer") else "devam ediyor"))
             pa = (plan(x).get("publish_at") or "-")[:16]
             print(f"   {os.path.basename(x)}  {st:12}  yayin {pa}")
