@@ -7,11 +7,12 @@
   - Yedek video (buffer, varsayilan 1): kanal gunu disinda bir video onceden hazirlanir (READY). Kanal gunu gelince once hazir
     yedek yayina verilir (hata/kota olsa bile yayin kacmaz), sonra yerine yenisi uretilir. Yedek isler sadece 07:00-12:00 arasi
     baslar ki ertesi sabahki uretime yetissin.
-  - 14 gunden eski bitmis islerin buyuk video dosyalari silinir (disk dolmasin).
+  - 3 gunden eski (disk 3 GB altina inerse hemen) bitmis islerin buyuk video dosyalari silinir (disk dolmasin).
 Kullanim: python factory.py                 (bir tur)
           python factory.py status          (kanallarin durumu)
           python factory.py now <kanal>     (sirayi beklemeden bugun icin video baslat; yayin bugun/yarin publish saatinde)
           python factory.py buffer <kanal>  (simdi yedek video uret: yuklenmez, izlenebilir; kanalin bir sonraki gununde yayina girer)"""
+import shutil
 import datetime as dt, glob, json, os, subprocess, sys, time
 from zoneinfo import ZoneInfo
 
@@ -106,15 +107,25 @@ def run(c, args=(), job=None):
     return r.returncode
 
 
-def cleanup(c, days=14):
+def cleanup(c, days=3):
+    """Yuklenmis (DONE) islerin buyuk video dosyalarini sil. Disk 3 GB'in altina inerse beklemeden sil."""
+    try:
+        if shutil.disk_usage("/").free < 3 * 1024 ** 3:
+            days = 0
+    except Exception:
+        pass
+    freed = 0
     for j in jobs(c):
         d = os.path.join(j, "DONE")
         if os.path.exists(d) and time.time() - os.path.getmtime(d) > days * 86400:
             for f in glob.glob(os.path.join(j, "*.mp4")) + glob.glob(os.path.join(j, "img", "*.mp4")):
                 try:
+                    freed += os.path.getsize(f)
                     os.remove(f)
                 except Exception:
                     pass
+    if freed > 100 * 1024 ** 2:
+        log(f"{c['name']}: disk temizligi, {freed / 1024 ** 3:.1f} GB bosaldi")
 
 
 def new_job(c, now, buffer=False):
