@@ -240,10 +240,11 @@
     32192846,
     38550302,
     6715885,
-    6576492
+    6576492,
+    8558498,
+    35605530
   ],
   "themes": [
-    "walks",
     "owner_love",
     "everyday_moments",
     "senior_dog",
@@ -262,7 +263,8 @@
     "paws",
     "puppy_to_senior",
     "walks",
-    "owner_love"
+    "owner_love",
+    "everyday_moments"
   ],
   "runs": [
     {
@@ -1236,6 +1238,14 @@
       "stock": [
         "https://www.pexels.com/video/man-hugging-a-dog-6715885/",
         "https://www.pexels.com/video/woman-holding-a-remote-control-beside-her-dog-6576492/"
+      ]
+    },
+    {
+      "at": "20270101_155428",
+      "theme": "everyday_moments",
+      "stock": [
+        "https://www.pexels.com/video/a-man-lying-on-the-bed-8558498/",
+        "https://www.pexels.com/video/golden-retriever-sitting-outdoors-on-cloudy-day-35605530/"
       ]
     }
   ]
