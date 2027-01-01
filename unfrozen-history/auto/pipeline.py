@@ -13,14 +13,6 @@ MAX_FAILS = int(E("MAX_FAILS") or 8)
 
 
 def week_count():
-    if not (plan.get("buffer") and not plan.get("released")):  # yayin gunu uretimi: kareler yine Telegram'a (yayindan once bakilabilsin)
-        try:
-            import review
-            review.send(job, when_text=dt.datetime.fromtimestamp(when).strftime("%d.%m %H:%M") + " (YouTube'a yüklendi, planlı)"
-                        if when else "planlandı",
-                        extra="Ciddi hata görürsen yayından önce Claude'a yaz: video gizlenip düzeltilir.")
-        except Exception as e:
-            log("inceleme tablolari gonderilemedi:", str(e)[:200])
     hist = jload(os.path.join(DATA, "history.json"), [])
     since = time.time() - 7 * 86400
     return sum(1 for h in hist if h.get("done_ts", 0) > since and not os.path.exists(os.path.join(JOBS, h.get("job", "-"), "hidden.json")))
@@ -159,6 +151,15 @@ def main(force=False):
                  "youtube": (up or {}).get("url"), "facebook": bool(fb)})
     jsave(os.path.join(DATA, "history.json"), hist)
     open(os.path.join(job, "DONE"), "w").write("ok")
+    plan = jload(os.path.join(job, "plan.json"), {}) or {}
+    if not (plan.get("buffer") and not plan.get("released")):  # yayin gunu uretimi: kareler yine Telegram'a (yayindan once bakilabilsin)
+        try:
+            import review
+            review.send(job, when_text=dt.datetime.fromtimestamp(when).strftime("%d.%m %H:%M") + " (YouTube'a yüklendi, planlı)"
+                        if when else "planlandı",
+                        extra="Ciddi hata görürsen yayından önce Claude'a yaz: video gizlenip düzeltilir.")
+        except Exception as e:
+            log("inceleme tablolari gonderilemedi:", str(e)[:200])
     # disk: buyuk ara dosyalari sil (final.mp4 ve reels elle yukleme ihtimaline karsi kalir; 14 gun sonra fabrika siler)
     if (E("KEEP_FILES") or "no") != "yes":
         for f in [x for x in glob.glob(os.path.join(job, "*.mp4")) if os.path.basename(x) not in ("final.mp4", "facebook_reel.mp4")] \
