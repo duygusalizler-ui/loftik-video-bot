@@ -125,6 +125,15 @@ def cleanup(c, days=3):
                     os.remove(f)
                 except Exception:
                     pass
+        elif os.path.exists(os.path.join(j, "READY")) and days == 0:
+            # disk dar: hazir bekleyen videonun ara dosyalari (derinlik haritalari render'da yeniden uretilir; final.mp4 ve klipler kalir)
+            for f in glob.glob(os.path.join(j, "img", "*_d.png")) + [os.path.join(j, "video.mp4")]:
+                try:
+                    if os.path.exists(f):
+                        freed += os.path.getsize(f)
+                        os.remove(f)
+                except Exception:
+                    pass
     if freed > 100 * 1024 ** 2:
         log(f"{c['name']}: disk temizligi, {freed / 1024 ** 3:.1f} GB bosaldi")
 
