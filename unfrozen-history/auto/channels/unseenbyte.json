@@ -1,0 +1,69 @@
+{
+ "id": "unseenbyte",
+ "name": "The Unseen Byte",
+ "enabled": true,
+ "language": "en",
+ "days": [
+  "MON",
+  "THU"
+ ],
+ "start": "07:00",
+ "publish": "22:00",
+ "tz": "Europe/Istanbul",
+ "max_per_week": 2,
+ "data_dir": "~/factory-data/unseenbyte",
+ "topics": "topics-unseenbyte.json",
+ "target_min": 18,
+ "brand": "THE UNSEEN BYTE",
+ "youtube_category": "28",
+ "youtube_channel_id": "UChahPbeehXos9756clcKxuQ",
+ "audience": "men 25-50 in the USA, UK and Canada who grew up with video games, consoles and home computers; they watch on TV and desktop",
+ "niche": "documentaries about the hidden history of video games, consoles and computer technology: failed launches, secret deals, design decisions, famous bugs and disasters",
+ "competitor_queries": [
+  "video game history documentary",
+  "console history documentary",
+  "the rise and fall of documentary tech",
+  "biggest failures in gaming history",
+  "computer history documentary",
+  "untold story video game"
+ ],
+ "snow": false,
+ "transition": "fade",
+ "grade": "neutral",
+ "end_tagline": "THE HIDDEN STORIES BEHIND THE TECH YOU USE",
+ "cta_text": "SUBSCRIBE  FOR MORE HIDDEN TECH STORIES",
+ "follow_line": "Follow the page for a new hidden tech and gaming story every week.",
+ "disclosure": "Illustrations are AI-generated reconstructions; the companies, people, dates and events are real and sourced. Narration uses a synthetic voice. Product names belong to their owners; this is an independent documentary.",
+ "period_hint": "period-accurate technology, offices and clothing for the true year of the story",
+ "image_style": "cinematic digital painting with a moody documentary look, deep shadows, teal and warm amber lighting, glowing CRT screens and soft monitor light, detailed period-accurate offices, labs, factories and trade-show halls, people seen from behind or in silhouette with faces hidden, main subject in the center of the frame, no readable text, no logos, no brand names, no letters, no signature, no watermark, no frame.",
+ "music_tracks": [
+  "Investigations",
+  "Cipher",
+  "Lightless Dawn",
+  "Darkest Child",
+  "Dark Fog",
+  "Long Note Four",
+  "Winter Reflections"
+ ],
+ "style_rules": "CHANNEL: \"The Unseen Byte\" - the hidden stories behind video games, consoles and computers: secret deals, failed launches, design decisions,\nfamous bugs and disasters, and the people who made them.\nAUDIENCE: men 25-50 in the USA/UK/Canada who grew up with these machines. They love insider details told clearly, with stakes and twists.\nFORMAT: a documentary narrated to the viewer: clear third-person history, with the viewer pulled close at key moments.\nEvery video uses its own structure and opening (given below); never reuse a stock opening formula. Confident, curious, slightly dramatic narrator. Short spoken sentences. Explain any technical term in plain words.\nACCURACY (red lines): only well documented facts (dates, companies, people and their roles, numbers, prices, sales figures).\nStrict chronology. Never invent a person, meeting or quote; if unsure, stay general (\"one engineer later said\"). Same number said twice must match.\nNo defamation: present disputed claims as disputed. No politics of today. Numbers written as words for the voice.",
+ "scene_rules": "For EVERY beat also write \"scene\": a concrete visual description for an illustrator of exactly what is on screen during that sentence:\nplace (office, lab, factory, warehouse, trade show, living room, boardroom), period-correct technology and clothing for that exact year,\nobjects (circuit boards, cartridges, prototypes, CRT monitors, arcade cabinets, consoles, memos on a desk), light, action, camera distance\n(wide / medium / close detail). People are always seen from behind, in silhouette, far away, or with faces hidden by shadow. Never a visible face. (Channel look: every person is a faceless mannequin with a blank smooth head, so people MAY face the camera; show emotion through posture and hands.)\nNever readable text, logos or brand names in the image (describe a 'console', not a brand). Vary the scenes: wide rooms, close details of hardware,\nhands on keyboards or controllers, groups in meetings, empty corridors, city exteriors. Two beats in a row must not show the same picture.\n\"weather\": one of indoor, night, calm (indoor for most scenes).",
+ "facebook_url": "https://www.facebook.com/theunseenbyte",
+ "youtube_url": "https://www.youtube.com/channel/UChahPbeehXos9756clcKxuQ",
+ "image_medium": "cinematic digital painting with a moody documentary look",
+ "post_day": "SAT",
+ "post_time": "18:00",
+ "buffer": 1,
+ "figures": "the people are faceless matte mannequins with blank smooth heads, no eyes, no nose, no mouth, wearing real period clothing; every person, even small distant figures in crowds, has a blank faceless mannequin head",
+ "art_styles": [
+  "native"
+ ],
+ "motion": {
+  "model": "klingai/kling-v2-5-turbo",
+  "mode": "std",
+  "opening_sec": 12,
+  "key_scenes": 3,
+  "max_clips": 8
+ },
+ "light": "deep teal shadows and warm amber light, the soft glow of CRT screens and monitor light as the focal point, gentle haze, rich contrast.",
+ "clothing": "period-correct clothing of that year and place (shirts, ties, sweaters, suits, lab coats, jeans as fits the scene). Hands have five fingers."
+}
